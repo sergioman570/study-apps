@@ -1,7 +1,7 @@
 // Pack validator. Used by `npm run check:packs` and by tests.
 // release=true refuses anything that is not QA-cleared by Grizz.
 
-const LEVELS = ['highschool', 'college', 'university'];
+const LEVELS = ['highschool', 'college', 'university', 'all'];
 const DIFFS = ['starter', 'standard', 'exam'];
 const TYPES = ['mc', 'tf', 'fib', 'card'];
 

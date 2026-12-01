@@ -1,7 +1,9 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 
+import { Markdown } from '@/components/markdown';
+import { SelfCheckList } from '@/components/self-check';
 import { ThemedText } from '@/components/themed-text';
-import { Card, Screen } from '@/components/ui';
+import { Card, Screen, SectionTitle } from '@/components/ui';
 import { PACKS, getTopic } from '@/content/library';
 
 export default function LearnScreen() {
@@ -13,11 +15,18 @@ export default function LearnScreen() {
       <Stack.Screen options={{ title: topic.title }} />
       {topic.lecture.outline?.length ? (
         <Card>
-          <ThemedText type="smallBold">Outline</ThemedText>
-          {topic.lecture.outline.map((o, i) => <ThemedText key={i} type="small">• {o}</ThemedText>)}
+          <ThemedText type="smallBold">In short</ThemedText>
+          <Markdown text={topic.lecture.outline.map((o) => `- ${o}`).join('\n')} small />
         </Card>
       ) : null}
-      {topic.lecture.body_md ? <ThemedText>{topic.lecture.body_md}</ThemedText> : null}
+      <SectionTitle>Lesson</SectionTitle>
+      {topic.lecture.body_md ? <Markdown text={topic.lecture.body_md} /> : null}
+      {topic.check?.length ? (
+        <>
+          <SectionTitle>Quick check</SectionTitle>
+          <SelfCheckList items={topic.check} label="Check" />
+        </>
+      ) : null}
     </Screen>
   );
 }

@@ -6,11 +6,12 @@ const TYPE = { mc: 'mc', 't/f': 'tf', tf: 'tf', fib: 'fib', fc: 'card' };
 
 /** Remove the markdown escapes Google Docs adds on export (\[ \_ \* \. \=). */
 export function unescapeDoc(text) {
-  return text.replace(/\r\n/g, '\n').replace(/\\([\[\]_*.=#()\-+!>`|])/g, '$1');
+  return text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\\([\[\]_*.=#()\-+!>`|])/g, '$1');
 }
 
 /** "fair (or free)" -> ["fair","free"]; "Tenth (10th)" -> ["Tenth","10th"]. */
 export function splitAccepted(answer) {
+  if (answer.includes(';')) return answer.split(';').map((s) => s.trim().replace(/\.$/, '')).filter(Boolean);
   const m = answer.match(/^(.*?)\s*\((.*)\)\s*\.?$/);
   if (!m) return [answer.replace(/\.$/, '').trim()];
   const main = m[1].trim();
@@ -79,7 +80,7 @@ export function convertDrills(rawText, { packId }) {
       continue;
     }
     if (/^A\)\s/.test(line)) cur.options = parseOptions(line);
-    else if (/^Answer:/i.test(line)) cur.answer = line.replace(/^Answer:\s*/i, '');
+    else if (/^Answers?:/i.test(line)) cur.answer = line.replace(/^Answers?:\s*/i, '');
     else cur.extra.push(line);
   }
   finish();

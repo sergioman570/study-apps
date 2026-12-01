@@ -26,6 +26,8 @@ function Nav() {
         <Stack.Screen name="pack/[packId]/[topicId]/drill" options={{ title: 'Drill' }} />
         <Stack.Screen name="pack/[packId]/[topicId]/cards" options={{ title: 'Flashcards' }} />
         <Stack.Screen name="pack/[packId]/[topicId]/learn" options={{ title: 'Learn' }} />
+        <Stack.Screen name="pack/[packId]/[topicId]/practice" options={{ title: 'Practice' }} />
+        <Stack.Screen name="pack/[packId]/tools/[tool]" options={{ title: '' }} />
         <Stack.Screen name="progress" options={{ title: 'Progress' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
         <Stack.Screen name="credits" options={{ title: 'Credits' }} />
