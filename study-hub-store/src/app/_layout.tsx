@@ -1,0 +1,45 @@
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { useEffect } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { Colors } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+import { StoreProvider, useStore } from '@/state/store';
+
+SplashScreen.preventAutoHideAsync();
+
+function Nav() {
+  const { ready } = useStore();
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const c = Colors[scheme];
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
+  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  return (
+    <ThemeProvider value={{ ...base, colors: { ...base.colors, background: c.background, card: c.background, text: c.text, primary: c.accent, border: c.border } }}>
+      <Stack screenOptions={{ headerShadowVisible: false, headerBackTitle: 'Back' }}>
+        <Stack.Screen name="index" options={{ title: 'Study Hub' }} />
+        <Stack.Screen name="pack/[packId]/index" options={{ title: '' }} />
+        <Stack.Screen name="pack/[packId]/[topicId]/index" options={{ title: '' }} />
+        <Stack.Screen name="pack/[packId]/[topicId]/drill" options={{ title: 'Drill' }} />
+        <Stack.Screen name="pack/[packId]/[topicId]/cards" options={{ title: 'Flashcards' }} />
+        <Stack.Screen name="pack/[packId]/[topicId]/learn" options={{ title: 'Learn' }} />
+        <Stack.Screen name="progress" options={{ title: 'Progress' }} />
+        <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+        <Stack.Screen name="credits" options={{ title: 'Credits' }} />
+      </Stack>
+    </ThemeProvider>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <SafeAreaProvider>
+      <StoreProvider>
+        <Nav />
+      </StoreProvider>
+    </SafeAreaProvider>
+  );
+}

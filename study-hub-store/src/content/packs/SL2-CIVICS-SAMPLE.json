@@ -1,0 +1,601 @@
+{
+ "packId": "SL2-CIVICS-SAMPLE",
+ "schema": 1,
+ "subject": "Civics",
+ "family": "Social Sciences",
+ "level": "college",
+ "region": "CA",
+ "version": "0.1.0",
+ "qa": {
+  "status": "SAMPLE"
+ },
+ "sources": [
+  {
+   "title": "OpenStax American Government 3e",
+   "url": "https://openstax.org/books/american-government-3e/pages/1-introduction",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "title": "Parliament of Canada ProceduralInfo",
+   "url": "https://www.ourcommons.ca/Procedure/our-procedure/parliamentaryframework/c_g_parliamentaryframework-e.html",
+   "licence": "CHECK-LICENCE"
+  }
+ ],
+ "topics": [
+  {
+   "id": "t1",
+   "title": "Government, Citizenship & Democracy",
+   "items": [
+    {
+     "id": "SL2-CIVICS-SAMPLE-t1-001",
+     "n": 1,
+     "type": "mc",
+     "difficulty": "starter",
+     "q": "In a representative democracy, citizens:",
+     "options": [
+      "Vote directly on every single bill",
+      "Elect officials to debate and pass laws on their behalf",
+      "Obey an absolute monarch",
+      "Ban all political parties"
+     ],
+     "answer": 1
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t1-002",
+     "n": 2,
+     "type": "tf",
+     "difficulty": "starter",
+     "q": "The \"rule of law\" means government leaders and police must obey the same written laws as ordinary citizens.",
+     "answer": true
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t1-003",
+     "n": 3,
+     "type": "fib",
+     "difficulty": "starter",
+     "q": "A government system where a symbolic monarch serves as Head of State while elected parliaments govern is a ____ monarchy.",
+     "accept": [
+      "constitutional"
+     ]
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t1-004",
+     "n": 4,
+     "type": "card",
+     "difficulty": "starter",
+     "front": "Direct democracy",
+     "back": "System where citizens vote personally on laws or referendums without elected intermediaries."
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t1-005",
+     "n": 5,
+     "type": "card",
+     "difficulty": "starter",
+     "front": "Authoritarianism",
+     "back": "Political system concentrating unchecked power in one ruler, party, or junta without competitive elections."
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t1-006",
+     "n": 6,
+     "type": "mc",
+     "difficulty": "standard",
+     "q": "Why is simple majority rule (51%) alone insufficient for constitutional democracy?",
+     "options": [
+      "Minorities need legal protections so a 51% majority cannot strip basic freedoms",
+      "Counting votes takes too long",
+      "Taxes disappear",
+      "Judges cannot vote"
+     ],
+     "answer": 0
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t1-007",
+     "n": 7,
+     "type": "mc",
+     "difficulty": "standard",
+     "q": "Which is a civic RESPONSIBILITY rather than strictly a civic right?",
+     "options": [
+      "Freedom of speech",
+      "Serving on a jury and paying lawful taxes",
+      "Right to vote",
+      "Mobility rights"
+     ],
+     "answer": 1
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t1-008",
+     "n": 8,
+     "type": "tf",
+     "difficulty": "standard",
+     "q": "Signing petitions, attending town halls, and volunteering are forms of civic engagement available even before voting age.",
+     "answer": true
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t1-009",
+     "n": 9,
+     "type": "fib",
+     "difficulty": "standard",
+     "q": "Sovereign authority to govern a defined territory without external interference is called state ____.",
+     "accept": [
+      "sovereignty"
+     ]
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t1-010",
+     "n": 10,
+     "type": "card",
+     "difficulty": "standard",
+     "front": "Rule of law",
+     "back": "Principle that transparent, publicly known laws bind everyone equally—including heads of government."
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t1-011",
+     "n": 11,
+     "type": "card",
+     "difficulty": "standard",
+     "front": "Civic engagement",
+     "back": "Participating in community and public life through voting, advocacy, petitions, or local service."
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t1-012",
+     "n": 12,
+     "type": "mc",
+     "difficulty": "exam",
+     "q": "A city council votes 8–1 to ban a peaceful local newspaper from criticising city taxes. Why would a court strike this down?",
+     "options": [
+      "Constitutional free-press protections bind even elected majorities",
+      "City councils cannot count to 8",
+      "Newspapers are federal property",
+      "Taxes are optional"
+     ],
+     "answer": 0
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t1-013",
+     "n": 13,
+     "type": "mc",
+     "difficulty": "exam",
+     "q": "How does consensus decision-making differ from simple majority voting?",
+     "options": [
+      "Consensus seeks broad collaborative agreement addressing objections rather than overriding 49% at 50%+1",
+      "Consensus bans discussion",
+      "Majority voting requires 100%",
+      "They are identical"
+     ],
+     "answer": 0
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t1-014",
+     "n": 14,
+     "type": "tf",
+     "difficulty": "exam",
+     "q": "In a constitutional monarchy like Canada, the Governor General acts almost always on the advice of elected ministers.",
+     "answer": true
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t1-015",
+     "n": 15,
+     "type": "fib",
+     "difficulty": "exam",
+     "q": "Citizens elect representatives who remain accountable through regular, competitive, and ____ elections.",
+     "accept": [
+      "fair",
+      "free"
+     ]
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t1-016",
+     "n": 16,
+     "type": "mc",
+     "difficulty": "starter",
+     "q": "Which activity is an example of direct democracy today?",
+     "options": [
+      "A local ballot referendum on transit funding",
+      "Appointing a judge",
+      "Cabinet meetings",
+      "Royal Assent"
+     ],
+     "answer": 0
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t1-017",
+     "n": 17,
+     "type": "tf",
+     "difficulty": "starter",
+     "q": "Authoritarian regimes protect an independent press and multi-party opposition.",
+     "answer": false
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t1-018",
+     "n": 18,
+     "type": "fib",
+     "difficulty": "standard",
+     "q": "Public goods—like highways, clean water, and courts—are funded collectively because private markets struggle to provide them to everyone via ____.",
+     "accept": [
+      "taxation"
+     ]
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t1-019",
+     "n": 19,
+     "type": "card",
+     "difficulty": "standard",
+     "front": "Republic",
+     "back": "System of government without a monarch where supreme power rests with citizens and elected representatives."
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t1-020",
+     "n": 20,
+     "type": "mc",
+     "difficulty": "exam",
+     "q": "Why do democratic theorists stress an \"informed citizenry\"?",
+     "options": [
+      "Voters must evaluate competing platforms and fact-check claims to hold leaders accountable",
+      "Only lawyers may vote",
+      "Newspapers write laws directly",
+      "Ballots require essays"
+     ],
+     "answer": 0
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t1-021",
+     "n": 21,
+     "type": "card",
+     "difficulty": "starter",
+     "front": "Citizen",
+     "back": "Legal member of a state holding full political rights and civic duties."
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t1-022",
+     "n": 22,
+     "type": "tf",
+     "difficulty": "standard",
+     "q": "Oligarchy means rule by a small, privileged elite rather than the broad public.",
+     "answer": true
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t1-023",
+     "n": 23,
+     "type": "fib",
+     "difficulty": "exam",
+     "q": "Open, transparent government decision-making accessible to public scrutiny is called democratic ____.",
+     "accept": [
+      "accountability",
+      "transparency"
+     ]
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t1-024",
+     "n": 24,
+     "type": "mc",
+     "difficulty": "standard",
+     "q": "Which is an example of non-violent civic participation?",
+     "options": [
+      "Submitting a brief to a school board or municipal committee",
+      "Ignoring local elections",
+      "Bribing an inspector",
+      "Evading taxes"
+     ],
+     "answer": 0
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t1-025",
+     "n": 25,
+     "type": "tf",
+     "difficulty": "exam",
+     "q": "Rule of law allows prime ministers to exempt close allies from criminal prosecution.",
+     "answer": false
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t1-026",
+     "n": 26,
+     "type": "card",
+     "difficulty": "starter",
+     "front": "Democracy",
+     "back": "\"Rule by the people\"—political system grounded in citizen consent, rights, and fair elections."
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t1-027",
+     "n": 27,
+     "type": "mc",
+     "difficulty": "standard",
+     "q": "A small town holds an annual open meeting where every adult resident votes on the snow-clearing budget. This is:",
+     "options": [
+      "Direct democracy",
+      "Absolute monarchy",
+      "Bicameralism",
+      "Autocracy"
+     ],
+     "answer": 0
+    }
+   ]
+  },
+  {
+   "id": "t2",
+   "title": "Constitutions & Rights Charters",
+   "items": [
+    {
+     "id": "SL2-CIVICS-SAMPLE-t2-028",
+     "n": 28,
+     "type": "mc",
+     "difficulty": "starter",
+     "q": "Why is a constitution called a country's \"supreme law\"?",
+     "options": [
+      "All other laws and government actions must conform to it or be struck down",
+      "It is the longest book in Parliament",
+      "Only judges read it",
+      "It changes every Tuesday"
+     ],
+     "answer": 0
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t2-029",
+     "n": 29,
+     "type": "tf",
+     "difficulty": "starter",
+     "q": "Constitutional rights allow citizens to commit fraud or incite imminent violence without legal consequence.",
+     "answer": false,
+     "explain": "reasonable democratic limits apply"
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t2-030",
+     "n": 30,
+     "type": "fib",
+     "difficulty": "starter",
+     "q": "Independent courts striking down statutes that violate constitutional rights exercise judicial ____.",
+     "accept": [
+      "review"
+     ]
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t2-031",
+     "n": 31,
+     "type": "card",
+     "difficulty": "starter",
+     "front": "Fundamental freedoms",
+     "back": "Core protections for conscience/religion, thought, expression, peaceful assembly, and the press."
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t2-032",
+     "n": 32,
+     "type": "card",
+     "difficulty": "starter",
+     "front": "Mobility rights",
+     "back": "Right of citizens to move, live, and work anywhere within the country and enter/leave it."
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t2-033",
+     "n": 33,
+     "type": "mc",
+     "difficulty": "standard",
+     "q": "Protection against unreasonable police search and seizure and the right to a lawyer upon arrest fall under:",
+     "options": [
+      "Mobility rights",
+      "Legal rights",
+      "Official language rights",
+      "Fiscal policy"
+     ],
+     "answer": 1
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t2-034",
+     "n": 34,
+     "type": "mc",
+     "difficulty": "standard",
+     "q": "Why are constitutions made much harder to amend than ordinary bills?",
+     "options": [
+      "So a temporary slim majority cannot easily erase core rights or rig election rules",
+      "To save paper",
+      "Because printers are slow",
+      "To prevent court appeals"
+     ],
+     "answer": 0
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t2-035",
+     "n": 35,
+     "type": "tf",
+     "difficulty": "standard",
+     "q": "Canada's *Charter of Rights and Freedoms* forms Part I of the *Constitution Act, 1982*.",
+     "answer": true
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t2-036",
+     "n": 36,
+     "type": "fib",
+     "difficulty": "standard",
+     "q": "Under ____ rights, the law applies equally without discrimination based on race, sex, religion, age, or disability.",
+     "accept": [
+      "equality"
+     ]
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t2-037",
+     "n": 37,
+     "type": "card",
+     "difficulty": "standard",
+     "front": "Negative right",
+     "back": "Right restraining government from interfering (e.g., freedom from censorship or arbitrary search)."
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t2-038",
+     "n": 38,
+     "type": "card",
+     "difficulty": "standard",
+     "front": "Positive right",
+     "back": "Right obligating government to provide an active service or safeguard (e.g., public education, legal counsel, voting access)."
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t2-039",
+     "n": 39,
+     "type": "mc",
+     "difficulty": "exam",
+     "q": "How do courts test whether a limit on a Charter right is \"reasonable in a free and democratic society\"?",
+     "options": [
+      "Checking if the goal is pressing/important and the restriction impairs the right as little as possible (proportionality)",
+      "Asking the Prime Minister privately",
+      "Flipping a coin",
+      "Banning all protests"
+     ],
+     "answer": 0
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t2-040",
+     "n": 40,
+     "type": "mc",
+     "difficulty": "exam",
+     "q": "Why does digital smartphone privacy raise major constitutional legal-rights cases today?",
+     "options": [
+      "Phones hold vast personal messages, photos, and GPS history, making warrantless searches deeply intrusive",
+      "Phones have no memory",
+      "Constitutions ban telephones",
+      "Police never use phones"
+     ],
+     "answer": 0
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t2-041",
+     "n": 41,
+     "type": "tf",
+     "difficulty": "exam",
+     "q": "Due process protects guilty and innocent accused persons alike by requiring fair, transparent legal procedures.",
+     "answer": true
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t2-042",
+     "n": 42,
+     "type": "fib",
+     "difficulty": "exam",
+     "q": "Canada's *Constitution Act, 1867* was originally known as the ____ North America Act.",
+     "accept": [
+      "British"
+     ]
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t2-043",
+     "n": 43,
+     "type": "mc",
+     "difficulty": "starter",
+     "q": "Which right guarantees regular elections and the right to run for public office?",
+     "options": [
+      "Democratic rights",
+      "Mobility rights",
+      "Property rights",
+      "Copyright"
+     ],
+     "answer": 0
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t2-044",
+     "n": 44,
+     "type": "tf",
+     "difficulty": "starter",
+     "q": "Freedom of peaceful assembly protects violent rioting and property destruction.",
+     "answer": false
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t2-045",
+     "n": 45,
+     "type": "fib",
+     "difficulty": "standard",
+     "q": "The U.S. Constitution's first ten amendments protecting individual liberties are called the ____ of Rights.",
+     "accept": [
+      "Bill"
+     ]
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t2-046",
+     "n": 46,
+     "type": "card",
+     "difficulty": "standard",
+     "front": "Unwritten constitutional convention",
+     "back": "Binding political custom (e.g., confidence convention) followed faithfully though not written as a statute."
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t2-047",
+     "n": 47,
+     "type": "mc",
+     "difficulty": "exam",
+     "q": "If a municipal bylaw banning political pamphlets conflicts with national constitutional free expression, what happens?",
+     "options": [
+      "The bylaw is struck down as unconstitutional",
+      "The constitution is deleted",
+      "Both apply equally",
+      "City council fires the Supreme Court"
+     ],
+     "answer": 0
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t2-048",
+     "n": 48,
+     "type": "card",
+     "difficulty": "starter",
+     "front": "Reasonable limits",
+     "back": "Narrow, justified boundaries on rights to protect public safety and others' equal rights."
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t2-049",
+     "n": 49,
+     "type": "tf",
+     "difficulty": "standard",
+     "q": "Freedom of the press enables journalists to investigate government spending and misconduct without prior state censorship.",
+     "answer": true
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t2-050",
+     "n": 50,
+     "type": "fib",
+     "difficulty": "exam",
+     "q": "In Canada, Section 33's \"____ clause\" lets Parliament or provincial legislatures temporarily override certain Charter rights for up to five years.",
+     "accept": [
+      "notwithstanding"
+     ]
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t2-051",
+     "n": 51,
+     "type": "mc",
+     "difficulty": "starter",
+     "q": "Moving from Vancouver to Halifax to take a new job exercises which right?",
+     "options": [
+      "Mobility rights",
+      "Legal rights",
+      "Electoral rights",
+      "Judicial review"
+     ],
+     "answer": 0
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t2-052",
+     "n": 52,
+     "type": "mc",
+     "difficulty": "standard",
+     "q": "Which is an example of defamation (not protected free speech)?",
+     "options": [
+      "Publishing knowingly false claims accusing a local baker of poisoning bread to destroy their business",
+      "Criticising a mayor's transit budget",
+      "Writing a satirical cartoon about taxes",
+      "Protesting peacefully on a sidewalk"
+     ],
+     "answer": 0
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t2-053",
+     "n": 53,
+     "type": "card",
+     "difficulty": "exam",
+     "front": "Constitutional supremacy",
+     "back": "Principle that the Constitution outranks every ordinary statute, regulation, and executive order."
+    },
+    {
+     "id": "SL2-CIVICS-SAMPLE-t2-054",
+     "n": 54,
+     "type": "tf",
+     "difficulty": "standard",
+     "q": "Habeas corpus requires authorities holding a detainee to bring them before a court and justify lawful detention.",
+     "answer": true
+    }
+   ]
+  }
+ ]
+}
