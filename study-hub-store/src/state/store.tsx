@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 // Everything lives on the device. Nothing is sent anywhere (see privacy policy).
-const KEY = 'studyhub.v1';
+const KEY = 'acelab.v1';
 
 type ItemStat = { seen: number; right: number; last: number };
 type State = {

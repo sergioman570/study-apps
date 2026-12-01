@@ -1,15 +1,15 @@
 {
   "expo": {
-    "name": "Study Hub",
-    "slug": "study-hub-store",
+    "name": "Ace Lab",
+    "slug": "ace-lab",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "studyhub",
+    "scheme": "acelab",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon",
-      "bundleIdentifier": "ca.theopsdesk.studyhub",
+      "bundleIdentifier": "ca.theopsdesk.acelab",
       "supportsTablet": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
@@ -23,7 +23,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "ca.theopsdesk.studyhub"
+      "package": "ca.theopsdesk.acelab"
     },
     "web": {
       "output": "static",

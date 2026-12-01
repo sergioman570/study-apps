@@ -1,4 +1,4 @@
-# Study Hub: store edition
+# Ace Lab (Study Hub store edition)
 
 The sellable Study Hub app for Google Play, the App Store and the web. It's built with Expo and **Expo Router only**, and it's separate from Sam's personal Study Hub: none of his course content, private files or keys are in here.
 

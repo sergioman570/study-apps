@@ -20,7 +20,7 @@ function Nav() {
   return (
     <ThemeProvider value={{ ...base, colors: { ...base.colors, background: c.background, card: c.background, text: c.text, primary: c.accent, border: c.border } }}>
       <Stack screenOptions={{ headerShadowVisible: false, headerBackTitle: 'Back' }}>
-        <Stack.Screen name="index" options={{ title: 'Study Hub' }} />
+        <Stack.Screen name="index" options={{ title: 'Ace Lab' }} />
         <Stack.Screen name="pack/[packId]/index" options={{ title: '' }} />
         <Stack.Screen name="pack/[packId]/[topicId]/index" options={{ title: '' }} />
         <Stack.Screen name="pack/[packId]/[topicId]/drill" options={{ title: 'Drill' }} />
