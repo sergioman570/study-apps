@@ -43,6 +43,19 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "owner": "theopsdesks-team",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/cdfe9994-10ae-4a84-a1b0-c7f4fabdbd01"
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "cdfe9994-10ae-4a84-a1b0-c7f4fabdbd01"
+      }
     }
   }
 }
