@@ -5,6 +5,7 @@
 // If --out exists, topics/items from this doc are merged in (same item id = replaced).
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { convertDrills } from './lib/convert.mjs';
+import { balanceAnswers } from './lib/balance.mjs';
 import { validatePack } from './lib/validate.mjs';
 
 const args = process.argv.slice(2);
@@ -46,6 +47,7 @@ for (const t of topics) {
 }
 for (const s of sources) if (!pack.sources.some((x) => x.url === s.url)) pack.sources.push(s);
 pack.topics.sort((a, b) => +a.id.slice(1) - +b.id.slice(1));
+balanceAnswers(pack);
 writeFileSync(out, JSON.stringify(pack, null, 1) + '\n');
 
 const errors = validatePack(pack);

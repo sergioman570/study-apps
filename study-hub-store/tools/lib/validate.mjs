@@ -1,6 +1,8 @@
 // Pack validator. Used by `npm run check:packs` and by tests.
 // release=true refuses anything that is not QA-cleared by Grizz.
 
+import { answerSpread } from './balance.mjs';
+
 const LEVELS = ['highschool', 'college', 'university', 'all'];
 const DIFFS = ['starter', 'standard', 'exam'];
 const TYPES = ['mc', 'tf', 'fib', 'card'];
@@ -45,6 +47,9 @@ export function validatePack(pack, { release = false } = {}) {
       if (i.type !== 'card' && !i.q) err(`${where}: missing q`);
     }
   }
+  const spread = answerSpread(pack);
+  if (release && spread.total >= 8 && spread.maxShare > 0.4)
+    err(`mc answers not spread across A-D (${spread.counts.join('/')}); run the converter, it balances them`);
   return errors;
 }
 

@@ -6,6 +6,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildSubjectPack } from './lib/subject.mjs';
 import { validatePack } from './lib/validate.mjs';
+import { balanceAnswers } from './lib/balance.mjs';
 
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
@@ -17,6 +18,7 @@ const { pack, report } = buildSubjectPack(docs, {
   version: opt('version', '1.0.0'),
   qa: { status: opt('status', 'DRAFT'), ...(opt('qa-by') ? { by: opt('qa-by') } : {}), ...(opt('qa-date') ? { date: opt('qa-date') } : {}) },
 });
+balanceAnswers(pack);
 const out = opt('out', `src/content/packs/${pack.packId}.json`);
 writeFileSync(out, JSON.stringify(pack) + '\n');
 const errors = validatePack(pack, { release: opt('status') === 'CLEARED' });
