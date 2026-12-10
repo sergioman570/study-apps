@@ -1,0 +1,22 @@
+# Ace Lab API. Separate from studyhub-api and the Study Hub D1: nothing here
+# reads or writes Study Hub data.
+name = "acelab-api"
+main = "src/index.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+MAIL_MODE = "off"                 # off | stub | resend. Fixtures use stub; delivery stays off until the secret is set.
+MAIL_FROM = "The Ops Desk <notifications@mail.theopsdesk.ca>"
+MAIL_TEMPLATE = "ace-lab-sign-in-code"
+DAILY_SEND_CAP = "80"             # shared Resend Free allowance is 100/day
+MONTHLY_SEND_CAP = "2500"         # and 3,000/month
+CORS_ORIGINS = ""
+# Secrets (never in this file, never in the app):
+#   RESEND_API_KEY  sending-only key restricted to mail.theopsdesk.ca
+#   OWNER_EMAIL     the existing Ace Lab owner's sign-in email
+
+[[d1_databases]]
+binding = "DB"
+database_name = "acelab"
+database_id = "REPLACE_AFTER_CREATE"

@@ -28,7 +28,7 @@ export default function SettingsScreen() {
   };
   const reset = () => {
     if (Platform.OS === 'web') { if (globalThis.confirm?.('Reset all progress?')) resetProgress(); return; }
-    Alert.alert('Reset all progress?', 'This clears scores and streaks on this device.', [
+    Alert.alert('Reset all progress?', 'This clears scores and streaks for the account you are using.', [
       { text: 'Cancel', style: 'cancel' }, { text: 'Reset', style: 'destructive', onPress: resetProgress },
     ]);
   };
@@ -49,7 +49,7 @@ export default function SettingsScreen() {
       <SectionTitle>About</SectionTitle>
       <RowLink href="/credits" title="Credits and sources" />
       {PRIVACY_URL ? <ExternalLink href={PRIVACY_URL}><ThemedText type="linkPrimary">Privacy policy</ThemedText></ExternalLink> : null}
-      <ThemedText type="small" themeColor="textSecondary">Made by The Ops Desk, Ottawa. Your progress is stored only on this device.</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary">Made by The Ops Desk, Ottawa. Your progress is stored on this device, and in your account when you sign in.</ThemedText>
       <SectionTitle>Data</SectionTitle>
       <Button kind="secondary" title="Reset progress" onPress={reset} />
     </Screen>

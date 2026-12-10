@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { AccountProvider } from '@/state/account';
 import { StoreProvider, useStore } from '@/state/store';
 
 SplashScreen.preventAutoHideAsync();
@@ -31,6 +32,11 @@ function Nav() {
         <Stack.Screen name="progress" options={{ title: 'Progress' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
         <Stack.Screen name="credits" options={{ title: 'Credits' }} />
+        <Stack.Screen name="account" options={{ title: 'Account' }} />
+        <Stack.Screen name="classes/index" options={{ title: 'My classes' }} />
+        <Stack.Screen name="classes/[classId]" options={{ title: '' }} />
+        <Stack.Screen name="lesson/[lessonId]" options={{ title: '' }} />
+        <Stack.Screen name="admin" options={{ title: 'Accounts' }} />
       </Stack>
     </ThemeProvider>
   );
@@ -39,9 +45,11 @@ function Nav() {
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <StoreProvider>
-        <Nav />
-      </StoreProvider>
+      <AccountProvider>
+        <StoreProvider>
+          <Nav />
+        </StoreProvider>
+      </AccountProvider>
     </SafeAreaProvider>
   );
 }

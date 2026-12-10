@@ -13,6 +13,7 @@
     "expo-image": "~58.0.19",
     "expo-linking": "~58.0.17",
     "expo-router": "~58.0.33",
+    "expo-secure-store": "~58.0.4",
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.5",
     "expo-symbols": "~58.0.5",
@@ -41,13 +42,15 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tools/test/*.test.mjs",
+    "test": "node --test tools/test/*.test.mjs server/test/*.test.mjs",
     "check:packs": "node tools/check-packs.mjs",
     "check:release": "node tools/check-packs.mjs --release",
     "convert": "node tools/convert-doc.mjs",
     "packs:index": "node tools/gen-pack-index.mjs",
     "build:web": "expo export --platform web",
-    "eas-build-post-install": "if [ \"$EAS_BUILD_PROFILE\" = \"production\" ]; then npm run check:release; fi"
+    "eas-build-post-install": "if [ \"$EAS_BUILD_PROFILE\" = \"production\" ]; then npm run check:release; fi",
+    "api:dev": "node server/dev.mjs",
+    "api:seed": "node server/gen-seed.mjs > server/seed.sql"
   },
   "private": true
 }

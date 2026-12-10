@@ -36,12 +36,13 @@ export function RowLink({ href, title, subtitle, right }: { href: Href; title: s
   );
 }
 
-export function Button({ title, onPress, kind = 'primary', disabled }: { title: string; onPress: () => void; kind?: 'primary' | 'secondary'; disabled?: boolean }) {
+export function Button({ title, onPress, kind = 'primary', disabled, testID }: { title: string; onPress: () => void; kind?: 'primary' | 'secondary'; disabled?: boolean; testID?: string }) {
   const c = useTheme();
   const primary = kind === 'primary';
   return (
     <Pressable
       accessibilityRole="button"
+      testID={testID}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [

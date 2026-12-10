@@ -6,10 +6,12 @@ import { ThemedText } from '@/components/themed-text';
 import { Badge, Bar, Button, Card, RowLink, Screen, SectionTitle } from '@/components/ui';
 import { PACKS, isQuestion, subjects } from '@/content/library';
 import { LEVEL_LABEL } from '@/content/types';
+import { useAccount } from '@/state/account';
 import { mastery, useStore } from '@/state/store';
 
 export default function Home() {
   const store = useStore();
+  const { account } = useAccount();
   const list = subjects();
 
   if (!store.onboarded) {
@@ -18,7 +20,7 @@ export default function Home() {
         <Card>
           <ThemedText type="subtitle">Study smarter, in short bursts.</ThemedText>
           <ThemedText themeColor="textSecondary">
-            Pick a subject and level, then drill questions, flip flashcards and track what you know. Everything works offline and your progress stays on your phone.
+            Pick a subject and level, then drill questions, flip flashcards and track what you know. Everything works offline. Sign in with your email any time to save progress to your account and open shared classes.
           </ThemedText>
           <Button title="Get started" onPress={store.setOnboarded} />
         </Card>
@@ -35,6 +37,8 @@ export default function Home() {
         </Card>
       </View>
       <View style={styles.links}>
+        <Link href="/classes" asChild><Pressable accessibilityRole="link"><ThemedText type="linkPrimary">Classes</ThemedText></Pressable></Link>
+        <Link href="/account" asChild><Pressable accessibilityRole="link" testID="account-link"><ThemedText type="linkPrimary">{account ? 'Account' : 'Sign in'}</ThemedText></Pressable></Link>
         <Link href="/progress" asChild><Pressable accessibilityRole="link"><ThemedText type="linkPrimary">Progress</ThemedText></Pressable></Link>
         <Link href="/settings" asChild><Pressable accessibilityRole="link"><ThemedText type="linkPrimary">Settings</ThemedText></Pressable></Link>
       </View>
@@ -68,5 +72,5 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', gap: 8 },
-  links: { flexDirection: 'row', gap: 20, justifyContent: 'flex-end' },
+  links: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, justifyContent: 'flex-end' },
 });
