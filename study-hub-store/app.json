@@ -26,8 +26,12 @@
       "package": "ca.theopsdesk.acelab"
     },
     "web": {
-      "output": "static",
-      "favicon": "./assets/images/favicon.png"
+      "output": "single",
+      "favicon": "./assets/images/favicon.png",
+      "name": "Ace Lab",
+      "shortName": "Ace Lab",
+      "themeColor": "#0f1230",
+      "backgroundColor": "#0f1230"
     },
     "plugins": [
       "expo-router",

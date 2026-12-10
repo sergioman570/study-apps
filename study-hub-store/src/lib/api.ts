@@ -1,12 +1,17 @@
 // Talks to the Ace Lab API (server/). The app holds a session token only:
 // no mail key, no admin secret. Base URL comes from the EAS build profile.
+import { Platform } from 'react-native';
+
+// On the web build the API is served from the same origin (/v1), so no URL is needed.
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/+$/, '');
+export const ACCOUNTS_ENABLED = API_URL !== '' || Platform.OS === 'web';
 
 export type Role = 'owner' | 'admin' | 'member';
 export type Account = { id: string; email: string; role: Role };
 export type ClassRow = { id: string; title: string; summary: string; visibility: 'shared' | 'private'; lessonCount: number; enrolled: boolean };
 export type LessonRow = { id: string; title: string; position: number; packId: string | null; topicId: string | null; done: boolean };
-export type Lesson = { id: string; classId: string; title: string; bodyMd: string; packId: string | null; topicId: string | null; done: boolean };
+export type LessonItem = { id: string; type: 'mc' | 'tf'; q: string; options?: string[]; answer: number | boolean; explain?: string };
+export type Lesson = { id: string; classId: string; title: string; bodyMd: string; packId: string | null; topicId: string | null; items: LessonItem[]; done: boolean };
 export type Save<T> = { revision: number; data: T | null; updatedAt: number | null };
 
 export class ApiError extends Error {
@@ -34,7 +39,7 @@ export const messageFor = (e: unknown) =>
   e instanceof ApiError ? MESSAGES[e.code] ?? 'Something went wrong. Try again.' : MESSAGES.network;
 
 async function req<T>(method: string, path: string, token?: string | null, body?: unknown): Promise<T> {
-  if (!API_URL) throw new ApiError(0, 'not-configured', null);
+  if (!ACCOUNTS_ENABLED) throw new ApiError(0, 'not-configured', null);
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {

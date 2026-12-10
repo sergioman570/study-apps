@@ -1,6 +1,7 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 
+import { LessonQuiz } from '@/components/lesson-quiz';
 import { Markdown } from '@/components/markdown';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Screen, SectionTitle } from '@/components/ui';
@@ -36,6 +37,7 @@ export default function LessonScreen() {
       {lesson ? (
         <>
           <Markdown text={lesson.bodyMd} />
+          {lesson.items?.length ? (<><SectionTitle>Practice</SectionTitle><LessonQuiz items={lesson.items} /></>) : null}
           <SectionTitle>Finish</SectionTitle>
           {lesson.done ? <Card><ThemedText testID="lesson-done">✓ Lesson complete</ThemedText></Card> : <Button testID="complete-lesson" title={busy ? 'Saving…' : 'Mark lesson complete'} onPress={complete} disabled={busy} />}
           {practice ? <Button kind="secondary" title="Practice this topic" onPress={() => router.push(practice as never)} /> : null}

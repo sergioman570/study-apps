@@ -120,6 +120,11 @@ async function verifySignIn(req, env, now) {
     await db.prepare('INSERT OR IGNORE INTO accounts (id, email, role, created_at) VALUES (?, ?, ?, ?)').bind(id, email, role, now).run();
     acct = await db.prepare('SELECT id, email, role FROM accounts WHERE email = ?').bind(email).first();
     created = acct.id === id;
+    // Owner-private classes loaded before the owner first signed in are
+    // created unowned (invisible to everyone) and claimed here.
+    if (created && acct.role === 'owner') {
+      await db.prepare("UPDATE classes SET owner_account_id = ? WHERE visibility = 'private' AND owner_account_id IS NULL").bind(acct.id).run();
+    }
   }
   const token = newToken();
   await db.prepare('INSERT INTO sessions (token_hash, account_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
@@ -183,7 +188,7 @@ async function classDetail(env, me, classId) {
 
 async function lessonFor(env, me, lessonId) {
   const db = env.DB;
-  const l = await db.prepare('SELECT id, class_id, title, body_md, pack_id, topic_id FROM lessons WHERE id = ?').bind(lessonId).first();
+  const l = await db.prepare('SELECT id, class_id, title, body_md, pack_id, topic_id, items_json FROM lessons WHERE id = ?').bind(lessonId).first();
   if (!l || !(await canSeeClass(db, me, l.class_id))) throw new HttpError(404, 'no-lesson');
   if (!(await isEnrolled(db, me, l.class_id))) throw new HttpError(403, 'not-enrolled');
   return l;
@@ -192,7 +197,7 @@ async function lessonFor(env, me, lessonId) {
 async function lesson(env, me, lessonId) {
   const l = await lessonFor(env, me, lessonId);
   const done = await env.DB.prepare('SELECT completed_at FROM completions WHERE account_id = ? AND lesson_id = ?').bind(me.id, l.id).first();
-  return { lesson: { id: l.id, classId: l.class_id, title: l.title, bodyMd: l.body_md, packId: l.pack_id, topicId: l.topic_id, done: !!done } };
+  return { lesson: { id: l.id, classId: l.class_id, title: l.title, bodyMd: l.body_md, packId: l.pack_id, topicId: l.topic_id, items: l.items_json ? JSON.parse(l.items_json) : [], done: !!done } };
 }
 
 async function complete(env, me, lessonId, now) {
@@ -285,4 +290,12 @@ export async function handle(req, env, now = Date.now()) {
   }
 }
 
-export default { fetch: (req, env) => handle(req, env) };
+// Same Worker serves the web app (Expo web export in ../dist) and the API.
+// Only /v1/* reaches handle(); everything else is a static asset with SPA fallback.
+export default {
+  fetch: (req, env) => {
+    const { pathname } = new URL(req.url);
+    if (pathname.startsWith('/v1/') || !env.ASSETS) return handle(req, env);
+    return env.ASSETS.fetch(req);
+  },
+};

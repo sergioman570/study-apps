@@ -224,3 +224,16 @@ test('no route answers without a session', async () => {
     assert.equal((await call(m, p, { body: m === 'PUT' ? {} : undefined })).status, 401, p);
   }
 });
+
+test('owner-private class loaded before owner signs up is invisible, then claimed by the owner only', async () => {
+  env.DB.raw.exec(`INSERT INTO classes (id,title,visibility,owner_account_id) VALUES ('prep','Synthetic finals prep','private',NULL);
+    INSERT INTO lessons (id,class_id,position,title,body_md,items_json) VALUES ('prep-1','prep',1,'Synthetic lesson','body','[{"id":"x1","type":"tf","q":"Synthetic?","answer":true}]');`);
+  const a = await signIn(L1);
+  assert.ok(!JSON.stringify((await call('GET', '/v1/classes', { token: a.token })).body).includes('prep'));
+  const o = await signIn(OWNER);
+  assert.ok((await call('GET', '/v1/classes', { token: o.token })).body.classes.some((c) => c.id === 'prep'));
+  await call('POST', '/v1/classes/prep/enroll', { token: o.token });
+  const l = await call('GET', '/v1/lessons/prep-1', { token: o.token });
+  assert.deepEqual(l.body.lesson.items, [{ id: 'x1', type: 'tf', q: 'Synthetic?', answer: true }]);
+  assert.equal((await call('GET', '/v1/lessons/prep-1', { token: a.token })).status, 404);
+});

@@ -5,7 +5,7 @@ import { StyleSheet, TextInput } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, RowLink, Screen, SectionTitle } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
-import { API_URL, messageFor } from '@/lib/api';
+import { ACCOUNTS_ENABLED, messageFor } from '@/lib/api';
 import { useAccount } from '@/state/account';
 import { useStore } from '@/state/store';
 
@@ -72,7 +72,7 @@ export default function AccountScreen() {
       <Card>
         <ThemedText type="subtitle">Sign in to Ace Lab</ThemedText>
         <ThemedText themeColor="textSecondary">New here? The same steps create your free account. We email you a 6-digit code. No password.</ThemedText>
-        {!API_URL ? <ThemedText type="small" themeColor="textSecondary">Accounts aren’t available in this build. Everything still works on this device.</ThemedText> : null}
+        {!ACCOUNTS_ENABLED ? <ThemedText type="small" themeColor="textSecondary">Accounts aren’t available in this build. Everything still works on this device.</ThemedText> : null}
         {step === 'email' ? (
           <>
             <TextInput
@@ -80,7 +80,7 @@ export default function AccountScreen() {
               placeholder="you@example.com" placeholderTextColor={c.textSecondary}
               autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" returnKeyType="send" onSubmitEditing={send}
             />
-            <Button title={busy ? 'Sending…' : 'Email me a code'} onPress={send} disabled={busy || !email.includes('@') || !API_URL} />
+            <Button title={busy ? 'Sending…' : 'Email me a code'} onPress={send} disabled={busy || !email.includes('@') || !ACCOUNTS_ENABLED} />
           </>
         ) : (
           <>

@@ -47,7 +47,8 @@ CREATE TABLE IF NOT EXISTS lessons (
   title TEXT NOT NULL,
   body_md TEXT NOT NULL,
   pack_id TEXT,
-  topic_id TEXT
+  topic_id TEXT,
+  items_json TEXT                       -- optional practice items for server-hosted (e.g. owner-private) lessons
 );
 
 CREATE TABLE IF NOT EXISTS enrollments (
