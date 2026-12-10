@@ -124,6 +124,9 @@ async function verifySignIn(req, env, now) {
     // created unowned (invisible to everyone) and claimed here.
     if (created && acct.role === 'owner') {
       await db.prepare("UPDATE classes SET owner_account_id = ? WHERE visibility = 'private' AND owner_account_id IS NULL").bind(acct.id).run();
+      await db.prepare('UPDATE owner_vault SET owner_account_id = ? WHERE owner_account_id IS NULL').bind(acct.id).run();
+      // The owner starts enrolled in every class loaded for them.
+      await db.prepare("INSERT OR IGNORE INTO enrollments (account_id, class_id, created_at) SELECT ?, id, ? FROM classes WHERE visibility = 'private' AND owner_account_id = ?").bind(acct.id, now, acct.id).run();
     }
   }
   const token = newToken();
@@ -143,34 +146,100 @@ async function auth(req, env, now) {
   return row;
 }
 
+// ---------- profile ----------
+
+const LEVELS = ['highschool', 'college', 'university', 'other'];
+const clip = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+
+async function getProfile(db, me) {
+  const p = await db.prepare('SELECT display_name, school, program, level, updated_at FROM profiles WHERE account_id = ?').bind(me.id).first();
+  return p ? { displayName: p.display_name ?? '', school: p.school ?? '', program: p.program ?? '', level: p.level ?? '', updatedAt: p.updated_at } : null;
+}
+
+async function putProfile(req, env, me, now) {
+  const b = await body(req);
+  const level = LEVELS.includes(b.level) ? b.level : '';
+  await env.DB.prepare(`INSERT INTO profiles (account_id, display_name, school, program, level, updated_at) VALUES (?, ?, ?, ?, ?, ?)
+    ON CONFLICT(account_id) DO UPDATE SET display_name = excluded.display_name, school = excluded.school, program = excluded.program, level = excluded.level, updated_at = excluded.updated_at`)
+    .bind(me.id, clip(b.displayName, 60), clip(b.school, 120), clip(b.program, 120), level, now).run();
+  return { profile: await getProfile(env.DB, me) };
+}
+
 // ---------- classes / lessons ----------
 
-async function canSeeClass(db, me, classId) {
-  const c = await db.prepare('SELECT id, title, summary, visibility, owner_account_id FROM classes WHERE id = ?').bind(classId).first();
-  if (!c) return null;
-  if (c.visibility === 'private' && c.owner_account_id !== me.id) return null; // private = its owner only, admins included
-  return c;
+const isStaff = (me) => me.role === 'owner' || me.role === 'admin';
+
+const CLASS_COLS = `c.id, c.title, c.summary, c.visibility, c.owner_account_id, c.position,
+  COALESCE(m.access, 'public') AS access, m.join_code, m.subject, m.family, m.level, m.tags,
+  COALESCE(m.status, 'CLEARED') AS status, m.icon, COALESCE(m.item_count, 0) AS itemCount`;
+
+/** Who can see a class at all (list it, open it after enrolling). */
+function visible(c, me, enrolled) {
+  if (c.visibility === 'private') return c.owner_account_id === me.id; // private + personal = their owner only, admins included
+  if (c.access === 'draft') return isStaff(me);
+  if (c.access === 'code') return enrolled || isStaff(me);
+  return true;
+}
+
+async function loadClass(db, classId) {
+  return db.prepare(`SELECT ${CLASS_COLS} FROM classes c LEFT JOIN class_meta m ON m.class_id = c.id WHERE c.id = ?`).bind(classId).first();
 }
 
 async function isEnrolled(db, me, classId) {
   return !!(await db.prepare('SELECT 1 AS x FROM enrollments WHERE account_id = ? AND class_id = ?').bind(me.id, classId).first());
 }
 
+async function canSeeClass(db, me, classId) {
+  const c = await loadClass(db, classId);
+  if (!c) return null;
+  return visible(c, me, await isEnrolled(db, me, classId)) ? c : null;
+}
+
+function publicClass(c, me) {
+  return {
+    id: c.id, title: c.title, summary: c.summary, visibility: c.visibility, access: c.access,
+    subject: c.subject ?? '', family: c.family ?? '', level: c.level ?? '', tags: c.tags ?? '', status: c.status, icon: c.icon ?? '',
+    itemCount: c.itemCount, mine: c.visibility === 'private' && c.owner_account_id === me.id,
+    ...(me.role === 'owner' && c.join_code ? { joinCode: c.join_code } : {}),
+  };
+}
+
 async function listClasses(env, me) {
   const { results } = await env.DB.prepare(`
-    SELECT c.id, c.title, c.summary, c.visibility,
+    SELECT ${CLASS_COLS},
       (SELECT COUNT(*) FROM lessons l WHERE l.class_id = c.id) AS lessonCount,
+      (SELECT COUNT(*) FROM completions k JOIN lessons l2 ON l2.id = k.lesson_id WHERE l2.class_id = c.id AND k.account_id = ?1) AS doneCount,
       EXISTS(SELECT 1 FROM enrollments e WHERE e.class_id = c.id AND e.account_id = ?1) AS enrolled
-    FROM classes c
+    FROM classes c LEFT JOIN class_meta m ON m.class_id = c.id
     WHERE c.visibility = 'shared' OR c.owner_account_id = ?1
     ORDER BY c.position, c.title`).bind(me.id).all();
-  return { classes: results.map((c) => ({ ...c, enrolled: !!c.enrolled })) };
+  return {
+    classes: results.filter((c) => visible(c, me, !!c.enrolled))
+      .map((c) => ({ ...publicClass(c, me), lessonCount: c.lessonCount, doneCount: c.doneCount, enrolled: !!c.enrolled })),
+  };
 }
 
 async function enroll(env, me, classId, now) {
   const c = await canSeeClass(env.DB, me, classId);
   if (!c) throw new HttpError(404, 'no-class');
   await env.DB.prepare('INSERT OR IGNORE INTO enrollments (account_id, class_id, created_at) VALUES (?, ?, ?)').bind(me.id, classId, now).run();
+  return { ok: true };
+}
+
+async function joinByCode(req, env, me, now) {
+  const { code } = await body(req);
+  const k = typeof code === 'string' ? code.trim().toUpperCase() : '';
+  if (!/^[A-Z0-9]{4,12}$/.test(k)) throw new HttpError(400, 'bad-join-code');
+  if (!(await hit(env.DB, `join:${me.id}`, 3600, 20, now))) throw new HttpError(429, 'too-many-joins');
+  const m = await env.DB.prepare("SELECT class_id FROM class_meta WHERE join_code = ? AND access IN ('code','public')").bind(k).first();
+  if (!m) throw new HttpError(404, 'no-join-code');
+  await env.DB.prepare('INSERT OR IGNORE INTO enrollments (account_id, class_id, created_at) VALUES (?, ?, ?)').bind(me.id, m.class_id, now).run();
+  return { ok: true, classId: m.class_id };
+}
+
+async function unenroll(env, me, classId) {
+  // Leaving a class keeps completions, so re-joining restores progress.
+  await env.DB.prepare('DELETE FROM enrollments WHERE account_id = ? AND class_id = ?').bind(me.id, classId).run();
   return { ok: true };
 }
 
@@ -181,9 +250,10 @@ async function classDetail(env, me, classId) {
   if (!(await isEnrolled(db, me, classId))) throw new HttpError(403, 'not-enrolled');
   const { results } = await db.prepare(`
     SELECT l.id, l.title, l.position, l.pack_id AS packId, l.topic_id AS topicId,
+      COALESCE(json_array_length(l.items_json), 0) AS itemCount,
       EXISTS(SELECT 1 FROM completions k WHERE k.lesson_id = l.id AND k.account_id = ?2) AS done
     FROM lessons l WHERE l.class_id = ?1 ORDER BY l.position`).bind(classId, me.id).all();
-  return { class: { id: c.id, title: c.title, summary: c.summary, visibility: c.visibility }, lessons: results.map((l) => ({ ...l, done: !!l.done })) };
+  return { class: publicClass(c, me), lessons: results.map((l) => ({ ...l, done: !!l.done })) };
 }
 
 async function lessonFor(env, me, lessonId) {
@@ -197,13 +267,102 @@ async function lessonFor(env, me, lessonId) {
 async function lesson(env, me, lessonId) {
   const l = await lessonFor(env, me, lessonId);
   const done = await env.DB.prepare('SELECT completed_at FROM completions WHERE account_id = ? AND lesson_id = ?').bind(me.id, l.id).first();
-  return { lesson: { id: l.id, classId: l.class_id, title: l.title, bodyMd: l.body_md, packId: l.pack_id, topicId: l.topic_id, items: l.items_json ? JSON.parse(l.items_json) : [], done: !!done } };
+  const { results: sib } = await env.DB.prepare('SELECT id FROM lessons WHERE class_id = ? ORDER BY position').bind(l.class_id).all();
+  const at = sib.findIndex((s) => s.id === l.id);
+  return {
+    lesson: {
+      id: l.id, classId: l.class_id, title: l.title, bodyMd: l.body_md, packId: l.pack_id, topicId: l.topic_id,
+      items: l.items_json ? JSON.parse(l.items_json) : [], done: !!done,
+      prevId: at > 0 ? sib[at - 1].id : null, nextId: at >= 0 && at < sib.length - 1 ? sib[at + 1].id : null,
+    },
+  };
 }
 
 async function complete(env, me, lessonId, now) {
   const l = await lessonFor(env, me, lessonId);
   await env.DB.prepare('INSERT OR IGNORE INTO completions (account_id, lesson_id, completed_at) VALUES (?, ?, ?)').bind(me.id, l.id, now).run();
   return { ok: true };
+}
+
+// ---------- learners' own classes ----------
+
+const MAX_OWN_CLASSES = 60, MAX_OWN_LESSONS = 300, MAX_ITEMS = 200;
+
+function cleanItems(items) {
+  if (items === undefined) return [];
+  if (!Array.isArray(items) || items.length > MAX_ITEMS) throw new HttpError(400, 'bad-items');
+  return items.map((it, n) => {
+    const id = `u${n + 1}`;
+    if (it?.type === 'card') {
+      const front = clip(it.front, 500), back = clip(it.back, 2000);
+      if (!front || !back) throw new HttpError(400, 'bad-items');
+      return { id, type: 'card', front, back };
+    }
+    if (it?.type === 'tf') {
+      if (!clip(it.q, 500) || typeof it.answer !== 'boolean') throw new HttpError(400, 'bad-items');
+      return { id, type: 'tf', q: clip(it.q, 500), answer: it.answer, explain: clip(it.explain, 1000) || undefined };
+    }
+    if (it?.type === 'mc') {
+      const options = Array.isArray(it.options) ? it.options.map((o) => clip(o, 300)).filter(Boolean).slice(0, 6) : [];
+      if (!clip(it.q, 500) || options.length < 2 || !Number.isInteger(it.answer) || it.answer < 0 || it.answer >= options.length) throw new HttpError(400, 'bad-items');
+      return { id, type: 'mc', q: clip(it.q, 500), options, answer: it.answer, explain: clip(it.explain, 1000) || undefined };
+    }
+    throw new HttpError(400, 'bad-items');
+  });
+}
+
+async function createOwnClass(req, env, me, now) {
+  const b = await body(req);
+  const title = clip(b.title, 80);
+  if (!title) throw new HttpError(400, 'bad-title');
+  const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM classes WHERE visibility = 'private' AND owner_account_id = ?").bind(me.id).first();
+  if (n.n >= MAX_OWN_CLASSES) throw new HttpError(429, 'too-many-classes');
+  const id = newId('my').slice(0, 40);
+  await env.DB.prepare("INSERT INTO classes (id, title, summary, visibility, owner_account_id, position) VALUES (?, ?, ?, 'private', ?, 500)")
+    .bind(id, title, clip(b.summary, 300), me.id).run();
+  await env.DB.prepare("INSERT INTO class_meta (class_id, access, subject, level, tags, status, icon, created_by, created_at) VALUES (?, 'personal', ?, ?, ?, 'CLEARED', ?, ?, ?)")
+    .bind(id, clip(b.subject, 60), LEVELS.includes(b.level) ? b.level : '', clip(b.tags, 200), clip(b.icon, 40), me.id, now).run();
+  await env.DB.prepare('INSERT OR IGNORE INTO enrollments (account_id, class_id, created_at) VALUES (?, ?, ?)').bind(me.id, id, now).run();
+  return { classId: id };
+}
+
+async function ownClass(db, me, classId) {
+  const c = await loadClass(db, classId);
+  if (!c || c.visibility !== 'private' || c.owner_account_id !== me.id) throw new HttpError(404, 'no-class');
+  return c;
+}
+
+async function addOwnLesson(req, env, me, classId) {
+  await ownClass(env.DB, me, classId);
+  const b = await body(req);
+  const title = clip(b.title, 120);
+  if (!title) throw new HttpError(400, 'bad-title');
+  const items = cleanItems(b.items);
+  const cnt = await env.DB.prepare('SELECT COUNT(*) AS n, COALESCE(MAX(position), 0) AS p FROM lessons WHERE class_id = ?').bind(classId).first();
+  if (cnt.n >= MAX_OWN_LESSONS) throw new HttpError(429, 'too-many-lessons');
+  const id = `${classId}-${newId('l').slice(-10)}`;
+  await env.DB.prepare('INSERT INTO lessons (id, class_id, position, title, body_md, items_json) VALUES (?, ?, ?, ?, ?, ?)')
+    .bind(id, classId, cnt.p + 1, title, clip(b.bodyMd, 20000), items.length ? JSON.stringify(items) : null).run();
+  await bumpCount(env.DB, classId);
+  return { lessonId: id };
+}
+
+async function editOwnLesson(req, env, me, lessonId) {
+  const l = await env.DB.prepare('SELECT id, class_id FROM lessons WHERE id = ?').bind(lessonId).first();
+  if (!l) throw new HttpError(404, 'no-lesson');
+  await ownClass(env.DB, me, l.class_id);
+  const b = await body(req);
+  const title = clip(b.title, 120);
+  if (!title) throw new HttpError(400, 'bad-title');
+  const items = cleanItems(b.items);
+  await env.DB.prepare('UPDATE lessons SET title = ?, body_md = ?, items_json = ? WHERE id = ?')
+    .bind(title, clip(b.bodyMd, 20000), items.length ? JSON.stringify(items) : null, l.id).run();
+  await bumpCount(env.DB, l.class_id);
+  return { ok: true };
+}
+
+async function bumpCount(db, classId) {
+  await db.prepare('UPDATE class_meta SET item_count = (SELECT COALESCE(SUM(json_array_length(items_json)), 0) FROM lessons WHERE class_id = ?1) WHERE class_id = ?1').bind(classId).run();
 }
 
 // ---------- saves ----------
@@ -254,6 +413,38 @@ async function adminGrant(req, env, me, now) {
   return { ok: true, accountId: target.id, role };
 }
 
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function newJoinCode() {
+  const b = crypto.getRandomValues(new Uint8Array(6));
+  return [...b].map((x) => CODE_CHARS[x % CODE_CHARS.length]).join('');
+}
+
+/** Owner only: publish a draft, make a class join-by-code, or pull it back to draft. */
+async function adminClassAccess(req, env, me) {
+  if (me.role !== 'owner') throw new HttpError(403, 'owner-only');
+  const { classId, access, newCode } = await body(req);
+  if (!['public', 'code', 'draft'].includes(access)) throw new HttpError(400, 'bad-access');
+  const c = await loadClass(env.DB, classId ?? '');
+  if (!c || c.visibility !== 'shared') throw new HttpError(404, 'no-class');
+  const code = access === 'code' && (newCode || !c.join_code) ? newJoinCode() : c.join_code;
+  const status = access === 'draft' ? 'DRAFT' : 'CLEARED';
+  await env.DB.prepare(`INSERT INTO class_meta (class_id, access, join_code, status) VALUES (?1, ?2, ?3, ?4)
+    ON CONFLICT(class_id) DO UPDATE SET access = ?2, join_code = ?3, status = ?4`).bind(c.id, access, code ?? null, status).run();
+  return { ok: true, classId: c.id, access, joinCode: code ?? null, status };
+}
+
+/** Owner only: what came over from the owner's Study Hub (cloud backup, private files). */
+async function ownerVault(env, me, key) {
+  if (me.role !== 'owner') throw new HttpError(403, 'owner-only');
+  if (key) {
+    const r = await env.DB.prepare('SELECT key, data, source, imported_at FROM owner_vault WHERE key = ? AND owner_account_id = ?').bind(key, me.id).first();
+    if (!r) throw new HttpError(404, 'no-entry');
+    return { entry: { key: r.key, source: r.source, importedAt: r.imported_at, data: r.data } };
+  }
+  const { results } = await env.DB.prepare('SELECT key, source, imported_at, LENGTH(data) AS size FROM owner_vault WHERE owner_account_id = ? ORDER BY key').bind(me.id).all();
+  return { entries: results.map((r) => ({ key: r.key, source: r.source, importedAt: r.imported_at, size: r.size })) };
+}
+
 // ---------- router ----------
 
 export async function handle(req, env, now = Date.now()) {
@@ -268,20 +459,29 @@ export async function handle(req, env, now = Date.now()) {
     if (p === '/v1/auth/verify' && req.method === 'POST') return json(200, await verifySignIn(req, env, now), cors);
 
     const me = await auth(req, env, now);
-    if (p === '/v1/me' && req.method === 'GET') return json(200, { account: { id: me.id, email: me.email, role: me.role } }, cors);
+    if (p === '/v1/me' && req.method === 'GET') return json(200, { account: { id: me.id, email: me.email, role: me.role }, profile: await getProfile(env.DB, me) }, cors);
+    if (p === '/v1/me/profile' && req.method === 'PUT') return json(200, await putProfile(req, env, me, now), cors);
     if (p === '/v1/auth/signout' && req.method === 'POST') {
       await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(me.token_hash).run();
       return json(200, { ok: true }, cors);
     }
     if (p === '/v1/classes' && req.method === 'GET') return json(200, await listClasses(env, me), cors);
+    if (p === '/v1/classes/join' && req.method === 'POST') return json(200, await joinByCode(req, env, me, now), cors);
     if ((m = /^\/v1\/classes\/([\w-]{1,64})\/enroll$/.exec(p)) && req.method === 'POST') return json(200, await enroll(env, me, m[1], now), cors);
+    if ((m = /^\/v1\/classes\/([\w-]{1,64})\/leave$/.exec(p)) && req.method === 'POST') return json(200, await unenroll(env, me, m[1]), cors);
+    if (p === '/v1/my/classes' && req.method === 'POST') return json(200, await createOwnClass(req, env, me, now), cors);
+    if ((m = /^\/v1\/my\/classes\/([\w-]{1,64})\/lessons$/.exec(p)) && req.method === 'POST') return json(200, await addOwnLesson(req, env, me, m[1]), cors);
+    if ((m = /^\/v1\/my\/lessons\/([\w-]{1,80})$/.exec(p)) && req.method === 'PUT') return json(200, await editOwnLesson(req, env, me, m[1]), cors);
     if ((m = /^\/v1\/classes\/([\w-]{1,64})$/.exec(p)) && req.method === 'GET') return json(200, await classDetail(env, me, m[1]), cors);
-    if ((m = /^\/v1\/lessons\/([\w-]{1,64})$/.exec(p)) && req.method === 'GET') return json(200, await lesson(env, me, m[1]), cors);
-    if ((m = /^\/v1\/lessons\/([\w-]{1,64})\/complete$/.exec(p)) && req.method === 'POST') return json(200, await complete(env, me, m[1], now), cors);
+    if ((m = /^\/v1\/lessons\/([\w-]{1,80})$/.exec(p)) && req.method === 'GET') return json(200, await lesson(env, me, m[1]), cors);
+    if ((m = /^\/v1\/lessons\/([\w-]{1,80})\/complete$/.exec(p)) && req.method === 'POST') return json(200, await complete(env, me, m[1], now), cors);
     if (p === '/v1/saves' && req.method === 'GET') return json(200, await getSave(env, me), cors);
     if (p === '/v1/saves' && req.method === 'PUT') return json(200, await putSave(req, env, me, now), cors);
     if (p === '/v1/admin/accounts' && req.method === 'GET') return json(200, await adminAccounts(env, me), cors);
     if (p === '/v1/admin/grant' && req.method === 'POST') return json(200, await adminGrant(req, env, me, now), cors);
+    if (p === '/v1/admin/class-access' && req.method === 'POST') return json(200, await adminClassAccess(req, env, me), cors);
+    if (p === '/v1/owner/vault' && req.method === 'GET') return json(200, await ownerVault(env, me), cors);
+    if ((m = /^\/v1\/owner\/vault\/([\w.:-]{1,120})$/.exec(p)) && req.method === 'GET') return json(200, await ownerVault(env, me, m[1]), cors);
     return json(404, { error: 'not-found' }, cors);
   } catch (e) {
     if (e instanceof HttpError) return json(e.status, { error: e.code, ...(e.extra ?? {}) }, cors);

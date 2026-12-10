@@ -7,6 +7,9 @@ TS=$(date +%Y%m%d-%H%M%S)
 BK="${ACELAB_BACKUP_DIR:-$HOME/AceLab-Backups}"; mkdir -p "$BK"
 W="npx wrangler@latest"
 
+echo "== 0. account + database check"
+$W whoami | grep -iE "account|email" | sed -E 's/[[:alnum:]._%+-]+@[[:alnum:].-]+/<email hidden>/g' || true
+$W d1 info acelab >/dev/null || { echo "STOP: D1 'acelab' not on this Cloudflare account"; exit 1; }
 echo "== 1. tests"; (cd .. && npm test)
 echo "== 2. backup live database -> $BK/acelab-$TS.sql (kept outside Git)"
 $W d1 export acelab --remote --output "$BK/acelab-$TS.sql"
@@ -23,7 +26,13 @@ for f in migrations/m*.sql; do
   $W d1 execute acelab --remote --command "INSERT OR IGNORE INTO schema_migrations (name, applied_at) VALUES ('$name', $(date +%s)000)"
 done
 echo "== 4. shared starter content (lessons/classes only)"; $W d1 execute acelab --remote --file seed.sql
-echo "== 5. build web app"; (cd .. && npx expo export --platform web --output-dir dist)
+echo "== 4b. Study Hub catalog (generated OUTSIDE the repo; repo is public)"
+SH="${STUDYHUB_DIR:-$HOME/Developer/study-hub-live}"
+if [ -d "$SH" ]; then
+  node gen-catalog.mjs --studyhub "$SH" --out "$BK/catalog-$TS.sql"
+  $W d1 execute acelab --remote --file "$BK/catalog-$TS.sql"
+else echo "   skipped: $SH not found"; fi
+echo "== 5. build web app"; (cd .. && EXPO_PUBLIC_CHANNEL=production npx expo export --platform web --output-dir dist)
 echo "== 6. deploy"; $W deploy
 node survival.mjs snapshot "$BK/after-$TS.json"
 echo "== 7. survival check"; node survival.mjs compare "$BK/before-$TS.json" "$BK/after-$TS.json"

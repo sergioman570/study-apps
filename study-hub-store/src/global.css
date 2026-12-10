@@ -7,3 +7,8 @@
   --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
   --font-serif: Georgia, 'Times New Roman', serif;
 }
+
+html, body, #root { background: #0a0a1a; color-scheme: dark; }
+body { background: radial-gradient(1200px 600px at 10% -10%, #2a1660 0%, transparent 60%), radial-gradient(900px 500px at 110% 10%, #1b1450 0%, transparent 55%), #0a0a1a; }
+::selection { background: #8b5cf6; color: #fff; }
+* { scrollbar-color: #2c2955 transparent; }

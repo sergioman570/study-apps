@@ -3,10 +3,13 @@
 import { createServer } from 'node:http';
 import { handle } from './src/index.mjs';
 import { outbox } from './src/mailer.mjs';
+import { readFileSync } from 'node:fs';
 import { makeDb } from './test/d1.mjs';
 
+const db = makeDb();
+if (process.env.CATALOG_SQL) db.raw.exec(readFileSync(process.env.CATALOG_SQL, 'utf8')); // generated catalog (outside the repo)
 const port = Number(process.env.PORT ?? 8787);
-const env = { DB: makeDb(), MAIL_MODE: 'stub', OWNER_EMAIL: 'owner@example.test', CORS_ORIGINS: process.env.CORS_ORIGINS ?? 'http://localhost:8081,http://localhost:4173' };
+const env = { DB: db, MAIL_MODE: 'stub', OWNER_EMAIL: 'owner@example.test', CORS_ORIGINS: process.env.CORS_ORIGINS ?? 'http://localhost:8081,http://localhost:4173' };
 
 createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${port}`);

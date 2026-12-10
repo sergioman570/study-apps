@@ -7,32 +7,40 @@ import '@/global.css';
 
 import { Platform } from 'react-native';
 
-export const Colors = {
-  light: {
-    text: '#1d2433',
-    background: '#f7f5ef',
-    backgroundElement: '#ffffff',
-    backgroundSelected: '#e7e3d8',
-    textSecondary: '#5b6272',
-    accent: '#2f6fed',
-    onAccent: '#ffffff',
-    success: '#1f8a4c',
-    danger: '#c2410c',
-    border: '#e2ddd0',
-  },
-  dark: {
-    text: '#f2f4f8',
-    background: '#12151c',
-    backgroundElement: '#1c212b',
-    backgroundSelected: '#2a303c',
-    textSecondary: '#a7aebb',
-    accent: '#6d9bff',
-    onAccent: '#0c1220',
-    success: '#4ade80',
-    danger: '#fb923c',
-    border: '#2a303c',
-  },
+// Ace Lab is dark-only: deep navy-violet with a purple glow.
+const dark = {
+  text: '#f4f2ff',
+  background: '#0a0a1a',
+  backgroundElement: '#15142c',
+  backgroundSelected: '#221f45',
+  textSecondary: '#a9a6c9',
+  accent: '#8b5cf6',
+  accent2: '#c084fc',
+  accentSoft: '#2a1f5c',
+  glow: '#8b5cf6',
+  onAccent: '#ffffff',
+  success: '#34d399',
+  danger: '#fb7185',
+  warn: '#fbbf24',
+  border: '#2c2955',
 } as const;
+
+export const Colors = { light: dark, dark } as const;
+
+/** Background gradient stops for every screen. */
+export const Backdrop = ['#120c2e', '#0a0a1a', '#07070f'] as const;
+/** Icon tile gradients, picked by family/kind. */
+export const TileGrad: Record<string, readonly [string, string]> = {
+  purple: ['#a855f7', '#6d28d9'],
+  indigo: ['#818cf8', '#4338ca'],
+  blue: ['#60a5fa', '#2563eb'],
+  teal: ['#2dd4bf', '#0f766e'],
+  green: ['#4ade80', '#15803d'],
+  amber: ['#fbbf24', '#b45309'],
+  rose: ['#fb7185', '#be123c'],
+  pink: ['#f472b6', '#be185d'],
+  slate: ['#94a3b8', '#475569'],
+};
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 

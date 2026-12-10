@@ -1,0 +1,149 @@
+import { Stack, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+
+import { ThemedText } from '@/components/themed-text';
+import { Badge, Bar, Button, Card, Chip, Empty, IconTile, Loading, Screen, SectionTitle } from '@/components/ui';
+import { useTheme } from '@/hooks/use-theme';
+import { api, ApiError, messageFor, type ClassInfo, type LessonRow } from '@/lib/api';
+import { useAccount } from '@/state/account';
+import { refreshClasses, toneFor, useClasses } from '@/state/classes';
+
+export default function ClassScreen() {
+  const c = useTheme();
+  const { classId } = useLocalSearchParams<{ classId: string }>();
+  const { token, account } = useAccount();
+  const { classes } = useClasses();
+  const row = classes?.find((x) => x.id === classId);
+  const [data, setData] = useState<{ class: ClassInfo; lessons: LessonRow[] } | null>(null);
+  const [state, setState] = useState<'loading' | 'ok' | 'not-enrolled' | 'error'>('loading');
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    if (!token || !classId) return;
+    try {
+      const r = await api.classDetail(token, classId);
+      setData(r); setState('ok');
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'not-enrolled') setState('not-enrolled');
+      else { setState('error'); setMsg(messageFor(e)); }
+    }
+  }, [token, classId]);
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  const add = async () => {
+    if (!token || !classId) return;
+    setBusy(true);
+    try { await api.enroll(token, classId); await refreshClasses(); await load(); } catch (e) { setMsg(messageFor(e)); }
+    setBusy(false);
+  };
+  const leave = async () => {
+    if (!token || !classId) return;
+    setBusy(true);
+    try { await api.leave(token, classId); await refreshClasses(); setState('not-enrolled'); setData(null); } catch (e) { setMsg(messageFor(e)); }
+    setBusy(false);
+  };
+  const setAccess = async (access: 'public' | 'code' | 'draft', newCode?: boolean) => {
+    if (!token || !classId) return;
+    setBusy(true);
+    try { await api.classAccess(token, classId, access, newCode); await refreshClasses(); await load(); } catch (e) { setMsg(messageFor(e)); }
+    setBusy(false);
+  };
+
+  if (!account) return <Screen><Empty icon="lock-closed" title="Sign in to open classes"><Button title="Sign in" onPress={() => router.push('/account')} /></Empty></Screen>;
+  const info = data?.class ?? row;
+  const done = data ? data.lessons.filter((l) => l.done).length : 0;
+  const total = data?.lessons.length ?? row?.lessonCount ?? 0;
+
+  return (
+    <Screen>
+      <Stack.Screen options={{ title: info?.subject || '' }} />
+      {info ? (
+        <View style={styles.head}>
+          <IconTile icon={(info.icon || 'book') as never} tone={toneFor(info)} size={64} />
+          <View style={{ flex: 1, gap: 4 }}>
+            <ThemedText type="subtitle" style={{ fontSize: 22, lineHeight: 28 }} testID="class-title">{info.title}</ThemedText>
+            {info.summary ? <ThemedText type="small" themeColor="textSecondary">{info.summary}</ThemedText> : null}
+            <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+              {info.status === 'DRAFT' ? <Badge text="DRAFT · NOT QA-CLEARED" /> : null}
+              {info.visibility === 'private' ? <Badge tone="accent" text={info.access === 'personal' && !info.mine ? 'PRIVATE' : 'ONLY YOU'} /> : null}
+              {info.access === 'code' ? <Badge tone="accent" text="JOIN-CODE CLASS" /> : null}
+            </View>
+          </View>
+        </View>
+      ) : null}
+
+      {state === 'loading' ? <Loading /> : state === 'error' ? (
+        <Empty icon="alert-circle" title="Couldn’t open this class" sub={msg}><Button title="Try again" onPress={load} /></Empty>
+      ) : state === 'not-enrolled' ? (
+        <Card accent>
+          <ThemedText>{row ? `${row.lessonCount} lessons${row.itemCount ? ` · ${row.itemCount} questions and cards` : ''}.` : 'Add this class to start.'}</ThemedText>
+          <Button testID="enroll" title="Add class" icon="add" onPress={add} busy={busy} />
+        </Card>
+      ) : data ? (
+        <>
+          <Card>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <ThemedText type="smallBold">{done} of {total} lessons done</ThemedText>
+              <ThemedText type="smallBold" style={{ color: c.accent2 }}>{total ? Math.round((done / total) * 100) : 0}%</ThemedText>
+            </View>
+            <Bar value={total ? done / total : 0} />
+            {data.lessons.length ? (
+              <Button testID="continue" icon="play" title={done ? 'Continue' : 'Start'} onPress={() => router.push(`/lesson/${(data.lessons.find((l) => !l.done) ?? data.lessons[0]).id}`)} />
+            ) : null}
+          </Card>
+
+          {data.class.mine ? (
+            <Button testID="add-lesson" kind="secondary" icon="add-circle" title="Add a lesson, cards or questions" onPress={() => router.push(`/classes/${classId}/add`)} />
+          ) : null}
+
+          {account.role === 'owner' && data.class.visibility === 'shared' ? (
+            <Card>
+              <ThemedText type="smallBold">Owner: who can see this class</ThemedText>
+              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                <Chip testID="access-public" label="Everyone" on={data.class.access === 'public'} onPress={() => setAccess('public')} />
+                <Chip testID="access-code" label="Join code" on={data.class.access === 'code'} onPress={() => setAccess('code')} />
+                <Chip testID="access-draft" label="Draft (staff only)" on={data.class.access === 'draft'} onPress={() => setAccess('draft')} />
+              </View>
+              {data.class.access === 'code' && data.class.joinCode ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <ThemedText type="small" themeColor="textSecondary">Code:</ThemedText>
+                  <ThemedText testID="join-code-value" type="smallBold" style={{ fontSize: 22, letterSpacing: 4, color: c.accent2 }}>{data.class.joinCode}</ThemedText>
+                  <Chip label="New code" onPress={() => setAccess('code', true)} />
+                </View>
+              ) : null}
+            </Card>
+          ) : null}
+
+          <SectionTitle>Lessons</SectionTitle>
+          {data.lessons.length === 0 ? <Empty icon="document-text" title="No lessons yet" sub={data.class.mine ? 'Add your first lesson above.' : undefined} /> : null}
+          {data.lessons.map((l, i) => (
+            <Pressable key={l.id} testID={`lesson-${l.id}`} accessibilityRole="link" onPress={() => router.push(`/lesson/${l.id}`)}
+              style={({ pressed }) => [styles.lesson, { backgroundColor: c.backgroundElement, borderColor: l.done ? c.success + '66' : c.border }, pressed && { opacity: 0.75 }]}>
+              <View style={[styles.num, { backgroundColor: l.done ? c.success : c.accentSoft }]}>
+                {l.done ? <Ionicons name="checkmark" size={18} color="#04140d" /> : <ThemedText type="smallBold" style={{ color: c.accent2 }}>{i + 1}</ThemedText>}
+              </View>
+              <View style={{ flex: 1 }}>
+                <ThemedText type="smallBold" numberOfLines={2}>{l.title}</ThemedText>
+                {l.itemCount ? <ThemedText type="small" themeColor="textSecondary">{l.itemCount} questions & cards</ThemedText> : null}
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={c.textSecondary} />
+            </Pressable>
+          ))}
+          {data.class.access !== 'personal' || !data.class.mine ? (
+            <Button testID="leave" kind="ghost" title="Remove from my classes" onPress={leave} disabled={busy} />
+          ) : null}
+        </>
+      ) : null}
+      {msg && state === 'ok' ? <ThemedText type="small" style={{ color: c.danger }}>{msg}</ThemedText> : null}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  head: { flexDirection: 'row', gap: 14, alignItems: 'center', paddingVertical: 4 },
+  lesson: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 16, padding: 12, minHeight: 60 },
+  num: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+});

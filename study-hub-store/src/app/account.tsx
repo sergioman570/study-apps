@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, TextInput } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, RowLink, Screen, SectionTitle } from '@/components/ui';
+import { Button, Card, Hero, IconTile, RowLink, Screen, SectionTitle } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
 import { ACCOUNTS_ENABLED, messageFor } from '@/lib/api';
 import { useAccount } from '@/state/account';
@@ -27,7 +27,7 @@ export default function AccountScreen() {
     return () => clearTimeout(t);
   }, [wait]);
 
-  const input = [styles.input, { color: c.text, borderColor: c.border, backgroundColor: c.backgroundElement }];
+  const input = [styles.input, { color: c.text, borderColor: c.border, backgroundColor: c.background }];
 
   const send = async () => {
     setBusy(true); setMsg('');
@@ -42,7 +42,7 @@ export default function AccountScreen() {
     try {
       await verifyCode(email, code);
       setStep('email'); setCode('');
-      router.replace('/classes');
+      router.replace('/');
     } catch (e) { setMsg(messageFor(e)); }
     setBusy(false);
   };
@@ -50,7 +50,8 @@ export default function AccountScreen() {
   if (account) {
     return (
       <Screen>
-        <Card>
+        <Hero title="Account" icon="person-circle" />
+        <Card accent>
           <ThemedText type="smallBold">Signed in</ThemedText>
           <ThemedText testID="signed-in-email">{account.email}</ThemedText>
           {account.role !== 'member' ? <ThemedText type="small" themeColor="textSecondary">Role: {account.role}</ThemedText> : null}
@@ -58,8 +59,9 @@ export default function AccountScreen() {
             {syncStatus === 'saved' ? 'Your progress is saved to your account.' : syncStatus === 'saving' ? 'Saving…' : syncStatus === 'offline' ? 'Offline. Progress will save when you reconnect.' : ''}
           </ThemedText>
         </Card>
-        <RowLink href="/classes" title="My classes" />
-        {account.role === 'owner' || account.role === 'admin' ? <RowLink href="/admin" title="Accounts" subtitle="Manage who has admin" /> : null}
+        <RowLink href="/classes" icon="library" tone="indigo" title="My classes" />
+        <RowLink href="/profile" icon="school" tone="teal" title="School & program" subtitle="Change what we recommend" />
+        {account.role === 'owner' || account.role === 'admin' ? <RowLink href="/admin" icon="people" tone="rose" title="Accounts" subtitle="Manage who has admin" /> : null}
         <SectionTitle>Switch account</SectionTitle>
         <ThemedText type="small" themeColor="textSecondary">Signing out keeps this account’s work saved. The next person signs in with their own email and sees only their own work.</ThemedText>
         <Button kind="secondary" title="Sign out" onPress={() => { signOut(); setEmail(''); setStep('email'); }} />
@@ -69,8 +71,12 @@ export default function AccountScreen() {
 
   return (
     <Screen>
-      <Card>
-        <ThemedText type="subtitle">Sign in to Ace Lab</ThemedText>
+      <View style={{ alignItems: 'center', gap: 10, paddingVertical: 12 }}>
+        <IconTile icon="flash" size={72} />
+        <ThemedText type="title" style={{ fontSize: 34, lineHeight: 40, fontWeight: '800' }}>Ace Lab</ThemedText>
+      </View>
+      <Card accent>
+        <ThemedText type="subtitle">Sign in or create your free account</ThemedText>
         <ThemedText themeColor="textSecondary">New here? The same steps create your free account. We email you a 6-digit code. No password.</ThemedText>
         {!ACCOUNTS_ENABLED ? <ThemedText type="small" themeColor="textSecondary">Accounts aren’t available in this build. Everything still works on this device.</ThemedText> : null}
         {step === 'email' ? (
@@ -104,6 +110,6 @@ export default function AccountScreen() {
 }
 
 const styles = StyleSheet.create({
-  input: { borderWidth: 1, borderRadius: 12, minHeight: 48, paddingHorizontal: 14, fontSize: 16 },
+  input: { borderWidth: 1, borderRadius: 14, minHeight: 50, paddingHorizontal: 14, fontSize: 16 },
   code: { fontSize: 24, letterSpacing: 8, textAlign: 'center' },
 });
