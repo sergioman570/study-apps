@@ -19,4 +19,4 @@ CORS_ORIGINS = ""
 [[d1_databases]]
 binding = "DB"
 database_name = "acelab"
-database_id = "REPLACE_AFTER_CREATE"
+database_id = "5109509e-f632-45ee-9175-913620c4a5a4"
