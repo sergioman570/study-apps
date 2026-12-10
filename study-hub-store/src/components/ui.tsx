@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
 import type { ComponentProps, ReactNode } from 'react';
@@ -49,6 +50,15 @@ export function IconTile({ icon, tone = 'purple', size = 48 }: { icon: IconName;
   );
 }
 
+/** The Ace Lab Star-A mark with a purple glow. */
+export function AppLogo({ size = 56 }: { size?: number }) {
+  return (
+    <View style={[{ width: size, height: size, borderRadius: size * 0.26 }, glow('#7c3aed', size / 2.4, 0.55)]}>
+      <Image source={require('@/assets/images/icon.png')} accessibilityLabel="Ace Lab" style={{ width: size, height: size, borderRadius: size * 0.26, borderWidth: 1, borderColor: 'rgba(192,132,252,0.35)' }} />
+    </View>
+  );
+}
+
 /** Square menu tile for grids (the "More" menu). */
 export function MenuTile({ icon, label, sub, tone, href, onPress, testID }: { icon: IconName; label: string; sub?: string; tone?: string; href?: Href; onPress?: () => void; testID?: string }) {
   const c = useTheme();
@@ -72,7 +82,7 @@ export function TileGrid({ children }: { children: ReactNode }) {
   return <View style={styles.grid}>{children}</View>;
 }
 
-export function RowLink({ href, title, subtitle, right, icon, tone, onPress, testID, badge }: { href?: Href; title: string; subtitle?: string; right?: string; icon?: IconName; tone?: string; onPress?: () => void; testID?: string; badge?: string }) {
+export function RowLink({ href, title, subtitle, right, icon, tone, onPress, testID, badge, progress }: { href?: Href; title: string; subtitle?: string; right?: string; icon?: IconName; tone?: string; onPress?: () => void; testID?: string; badge?: string; progress?: number }) {
   const c = useTheme();
   return (
     <Pressable testID={testID} accessibilityRole="link" onPress={onPress ?? (() => href && router.push(href))} style={({ pressed }) => [styles.row, { backgroundColor: c.backgroundElement, borderColor: c.border }, pressed && styles.pressed]}>
@@ -81,6 +91,7 @@ export function RowLink({ href, title, subtitle, right, icon, tone, onPress, tes
         <ThemedText type="smallBold" style={{ fontSize: 16 }} numberOfLines={2}>{title}</ThemedText>
         {subtitle ? <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>{subtitle}</ThemedText> : null}
         {badge ? <Badge text={badge} /> : null}
+        {progress !== undefined ? <View style={{ marginTop: 6 }}><Bar value={progress} height={5} /></View> : null}
       </View>
       {right ? <ThemedText type="smallBold" style={{ color: c.accent2 }}>{right}</ThemedText> : null}
       <Ionicons name="chevron-forward" size={18} color={c.textSecondary} />
@@ -167,10 +178,10 @@ export function SectionTitle({ children, action }: { children: ReactNode; action
   );
 }
 
-export function Hero({ title, sub, icon, tone, right }: { title: string; sub?: string; icon?: IconName; tone?: string; right?: ReactNode }) {
+export function Hero({ title, sub, icon, tone, right, logo }: { title: string; sub?: string; icon?: IconName; tone?: string; right?: ReactNode; logo?: boolean }) {
   return (
     <View style={styles.hero}>
-      {icon ? <IconTile icon={icon} tone={tone} size={56} /> : null}
+      {logo ? <AppLogo /> : icon ? <IconTile icon={icon} tone={tone} size={56} /> : null}
       <View style={{ flex: 1, gap: 4 }}>
         <ThemedText type="subtitle" style={{ fontSize: 26, lineHeight: 32 }}>{title}</ThemedText>
         {sub ? <ThemedText themeColor="textSecondary">{sub}</ThemedText> : null}
@@ -210,7 +221,7 @@ const styles = StyleSheet.create({
   section: { textTransform: 'uppercase', letterSpacing: 1, fontSize: 12 },
   sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: Spacing.three },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  menuTile: { flexGrow: 1, flexBasis: '28%', minWidth: 100, minHeight: 124, borderWidth: 1, borderRadius: 20, padding: 14, gap: 10, justifyContent: 'space-between' },
+  menuTile: { flexGrow: 0, flexBasis: '30%', maxWidth: '32%', minWidth: 100, minHeight: 124, borderWidth: 1, borderRadius: 20, padding: 14, gap: 10, justifyContent: 'space-between' },
   tileIcon: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   field: { borderWidth: 1, borderRadius: 14, minHeight: 50, paddingHorizontal: 14, fontSize: 16 },
   hero: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 6 },

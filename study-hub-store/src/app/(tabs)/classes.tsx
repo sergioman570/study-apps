@@ -1,8 +1,7 @@
 import { router } from 'expo-router';
-import { View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Bar, Button, Empty, Hero, Loading, MenuTile, RowLink, Screen, SectionTitle, TileGrid } from '@/components/ui';
+import { Button, Empty, Hero, Loading, MenuTile, RowLink, Screen, SectionTitle, TileGrid } from '@/components/ui';
 import { messageFor } from '@/lib/api';
 import { useAccount } from '@/state/account';
 import { pct, toneFor, useClasses } from '@/state/classes';
@@ -40,12 +39,9 @@ export default function MyClasses() {
         <>
           {joined.length ? <SectionTitle>Added</SectionTitle> : null}
           {joined.map((c) => (
-            <View key={c.id} style={{ gap: 6 }}>
-              <RowLink testID={`class-${c.id}`} href={`/classes/${c.id}`} icon={(c.icon || 'book') as never} tone={toneFor(c)} title={c.title}
+            <RowLink key={c.id} progress={pct(c)} testID={`class-${c.id}`} href={`/classes/${c.id}`} icon={(c.icon || 'book') as never} tone={toneFor(c)} title={c.title}
                 subtitle={`${c.doneCount}/${c.lessonCount} lessons${c.visibility === 'private' ? ' · private' : ''}`} right={`${Math.round(pct(c) * 100)}%`}
                 badge={c.status === 'DRAFT' ? 'DRAFT · NOT QA-CLEARED' : undefined} />
-              <Bar value={pct(c)} height={6} />
-            </View>
           ))}
           {own.length ? <SectionTitle>Made by you</SectionTitle> : null}
           {own.map((c) => (

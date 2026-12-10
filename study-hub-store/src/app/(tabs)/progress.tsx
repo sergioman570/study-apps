@@ -39,10 +39,7 @@ export default function ProgressScreen() {
         <>
           <SectionTitle>Your classes</SectionTitle>
           {mine.length === 0 ? <Card><ThemedText themeColor="textSecondary">Add a class to see progress here.</ThemedText></Card> : mine.map((c) => (
-            <View key={c.id} style={{ gap: 6 }}>
-              <RowLink href={`/classes/${c.id}`} icon={(c.icon || 'book') as never} tone={toneFor(c)} title={c.title} subtitle={`${c.doneCount}/${c.lessonCount} lessons`} right={`${Math.round(pct(c) * 100)}%`} />
-              <Bar value={pct(c)} height={6} />
-            </View>
+            <RowLink key={c.id} progress={pct(c)} href={`/classes/${c.id}`} icon={(c.icon || 'book') as never} tone={toneFor(c)} title={c.title} subtitle={`${c.doneCount}/${c.lessonCount} lessons`} right={`${Math.round(pct(c) * 100)}%`} />
           ))}
         </>
       ) : null}

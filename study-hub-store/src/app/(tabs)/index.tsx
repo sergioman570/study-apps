@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Bar, Button, Card, Hero, IconTile, Loading, MenuTile, RowLink, Screen, SectionTitle, TileGrid } from '@/components/ui';
+import { AppLogo, Button, Card, Hero, IconTile, Loading, MenuTile, RowLink, Screen, SectionTitle, TileGrid } from '@/components/ui';
 import { programTags, scoreClass } from '@/content/programs';
 import { useTheme } from '@/hooks/use-theme';
 import { ACCOUNTS_ENABLED } from '@/lib/api';
@@ -33,7 +33,7 @@ export default function Home() {
     return (
       <Screen edges={['top', 'left', 'right']}>
         <View style={styles.brand}>
-          <IconTile icon="flash" size={64} />
+          <AppLogo size={64} />
           <View style={{ flex: 1 }}>
             <ThemedText type="title" style={styles.brandName}>Ace Lab</ThemedText>
             <ThemedText themeColor="textSecondary">Every class. Every quiz. One app.</ThemedText>
@@ -62,7 +62,7 @@ export default function Home() {
   const name = profile?.displayName || account.email.split('@')[0];
   return (
     <Screen edges={['top', 'left', 'right']}>
-      <Hero title={`Hey ${name}`} sub={[profile?.program, profile?.school].filter(Boolean).join(' · ') || 'Ready to study?'} icon="flash" />
+      <Hero title={`Hey ${name}`} sub={[profile?.program, profile?.school].filter(Boolean).join(' · ') || 'Ready to study?'} logo />
       <Card accent style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <IconTile icon="flame" tone="amber" size={48} />
         <View style={{ flex: 1 }}>
@@ -79,11 +79,8 @@ export default function Home() {
           <Button icon="search" title="Browse classes" onPress={() => router.push('/classes/browse')} />
         </Card>
       ) : mine.slice(0, 4).map((x) => (
-        <View key={x.id} style={{ gap: 6 }}>
-          <RowLink testID={`home-class-${x.id}`} href={`/classes/${x.id}`} icon={(x.icon || 'book') as never} tone={toneFor(x)} title={x.title}
+        <RowLink key={x.id} progress={pct(x)} testID={`home-class-${x.id}`} href={`/classes/${x.id}`} icon={(x.icon || 'book') as never} tone={toneFor(x)} title={x.title}
             subtitle={`${x.doneCount}/${x.lessonCount} lessons${x.itemCount ? ` · ${x.itemCount} items` : ''}`} right={`${Math.round(pct(x) * 100)}%`} />
-          <Bar value={pct(x)} height={6} />
-        </View>
       ))}
 
       {recommended.length ? (
