@@ -54,7 +54,7 @@ export function IconTile({ icon, tone = 'purple', size = 48 }: { icon: IconName;
 export function AppLogo({ size = 56 }: { size?: number }) {
   return (
     <View style={[{ width: size, height: size, borderRadius: size * 0.26 }, glow('#7c3aed', size / 2.4, 0.55)]}>
-      <Image source={require('@/assets/images/icon.png')} accessibilityLabel="Ace Lab" style={{ width: size, height: size, borderRadius: size * 0.26, borderWidth: 1, borderColor: 'rgba(192,132,252,0.35)' }} />
+      <Image source={require('@/assets/images/logo-192.png')} priority="high" cachePolicy="memory-disk" transition={0} accessibilityLabel="Ace Lab" style={{ width: size, height: size, borderRadius: size * 0.26, borderWidth: 1, borderColor: 'rgba(192,132,252,0.35)' }} />
     </View>
   );
 }
