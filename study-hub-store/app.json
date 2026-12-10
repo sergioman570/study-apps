@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "acelab",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
     "ios": {
       "icon": "./assets/images/icon.png",
       "bundleIdentifier": "ca.theopsdesk.acelab",
@@ -38,9 +38,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0f1230",
+          "backgroundColor": "#0b0b1f",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 160
+          "imageWidth": 180
         }
       ],
       "expo-secure-store"
