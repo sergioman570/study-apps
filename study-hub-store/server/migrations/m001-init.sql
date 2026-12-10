@@ -81,3 +81,8 @@ CREATE TABLE IF NOT EXISTS save_history (
   updated_at INTEGER NOT NULL,
   PRIMARY KEY (account_id, revision)
 );
+
+CREATE TABLE IF NOT EXISTS schema_migrations (
+  name TEXT PRIMARY KEY,
+  applied_at INTEGER NOT NULL
+);
