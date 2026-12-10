@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
-import type { ComponentProps, ReactNode } from 'react';
+import { Children, type ComponentProps, type ReactNode } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -71,7 +71,7 @@ export function MenuTile({ icon, label, sub, tone, href, onPress, testID }: { ic
       style={({ pressed }) => [styles.menuTile, { backgroundColor: c.backgroundElement, borderColor: c.border }, pressed && styles.pressed]}>
       <IconTile icon={icon} tone={tone} size={44} />
       <View style={{ gap: 2 }}>
-        <ThemedText type="smallBold" numberOfLines={1}>{label}</ThemedText>
+        <ThemedText type="smallBold" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontSize: label.length > 9 ? 14 : 16 }}>{label}</ThemedText>
         {sub ? <ThemedText type="small" themeColor="textSecondary" numberOfLines={2} style={{ fontSize: 12, lineHeight: 16 }}>{sub}</ThemedText> : null}
       </View>
     </Pressable>
@@ -79,7 +79,15 @@ export function MenuTile({ icon, label, sub, tone, href, onPress, testID }: { ic
 }
 
 export function TileGrid({ children }: { children: ReactNode }) {
-  return <View style={styles.grid}>{children}</View>;
+  // Pad the last row with invisible cells so every tile keeps the same width.
+  const n = Children.toArray(children).filter(Boolean).length;
+  const pad = (3 - (n % 3)) % 3;
+  return (
+    <View style={styles.grid}>
+      {children}
+      {Array.from({ length: pad }, (_, i) => <View key={`pad-${i}`} style={styles.tileSlot} pointerEvents="none" />)}
+    </View>
+  );
 }
 
 export function RowLink({ href, title, subtitle, right, icon, tone, onPress, testID, badge, progress }: { href?: Href; title: string; subtitle?: string; right?: string; icon?: IconName; tone?: string; onPress?: () => void; testID?: string; badge?: string; progress?: number }) {
@@ -221,7 +229,8 @@ const styles = StyleSheet.create({
   section: { textTransform: 'uppercase', letterSpacing: 1, fontSize: 12 },
   sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: Spacing.three },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  menuTile: { flexGrow: 0, flexBasis: '30%', maxWidth: '32%', minWidth: 100, minHeight: 124, borderWidth: 1, borderRadius: 20, padding: 14, gap: 10, justifyContent: 'space-between' },
+  tileSlot: { flexGrow: 1, flexBasis: '28%', minWidth: 96 },
+  menuTile: { flexGrow: 1, flexBasis: '28%', minWidth: 96, minHeight: 124, borderWidth: 1, borderRadius: 20, padding: 12, gap: 10, justifyContent: 'space-between' },
   tileIcon: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   field: { borderWidth: 1, borderRadius: 14, minHeight: 50, paddingHorizontal: 14, fontSize: 16 },
   hero: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 6 },
