@@ -32,7 +32,10 @@ export function LessonQuiz({ items, scope, help = 'hint', perItem = null, onDone
   const reported = useRef(false);
   const q = items[i] as LessonItem | undefined;
   const key = q ? `${scope}/${q.id}` : '';
+  const done = useRef('');
   const finish = (ok: boolean, graded = true) => {
+    if (done.current === `${key}#${i}`) return; // a fast double-tap must count once
+    done.current = `${key}#${i}`;
     setState((s) => ({ ...s, result: ok, shown: true, help: !ok && help === 'always' ? true : s.help }));
     if (graded) setScore((s) => ({ right: s.right + (ok ? 1 : 0), graded: s.graded + 1 }));
     record(key, ok);
@@ -63,7 +66,7 @@ export function LessonQuiz({ items, scope, help = 'hint', perItem = null, onDone
           {score.graded ? `Score: ${score.right} / ${score.graded}${score.graded ? ` · ${Math.round((score.right / score.graded) * 100)}%` : ''}` : `Done: ${cards} cards reviewed`}
         </ThemedText>
         {score.graded ? <Bar value={score.right / score.graded} /> : null}
-        <Button title="Go again" icon="refresh" onPress={() => { reported.current = false; setI(0); setScore({ right: 0, graded: 0 }); setState({}); if (perItem) { const n = Date.now(); setNow(n); setDeadline(n + perItem * 1000); } }} />
+        <Button title="Go again" icon="refresh" onPress={() => { reported.current = false; done.current = ""; setI(0); setScore({ right: 0, graded: 0 }); setState({}); if (perItem) { const n = Date.now(); setNow(n); setDeadline(n + perItem * 1000); } }} />
         {doneExtra}
       </Card>
     );

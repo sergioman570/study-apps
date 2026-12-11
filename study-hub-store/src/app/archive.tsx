@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Text } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Card, Empty, Hero, Loading, RowLink, Screen } from '@/components/ui';
+import { Button, Card, Empty, Hero, Loading, RowLink, Screen } from '@/components/ui';
+import { router } from 'expo-router';
 import { api, messageFor, type VaultEntry } from '@/lib/api';
 import { useAccount } from '@/state/account';
 
@@ -17,7 +18,7 @@ export default function Archive() {
     api.vault(token).then((r) => setList(r.entries)).catch((e) => setMsg(messageFor(e)));
   }, [token, account]);
 
-  if (account?.role !== 'owner') return <Screen><Empty icon="lock-closed" title="Owner only" /></Screen>;
+  if (account?.role !== 'owner') return <Screen><Empty icon="lock-closed" title="Owner only"><Button title="Go home" icon="home" onPress={() => router.replace('/')} /></Empty></Screen>;
   const pretty = (d?: string) => { try { return JSON.stringify(JSON.parse(d ?? ''), null, 2).slice(0, 60000); } catch { return (d ?? '').slice(0, 60000); } };
   return (
     <Screen>

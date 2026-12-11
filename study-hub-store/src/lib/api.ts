@@ -44,10 +44,10 @@ const MESSAGES: Record<string, string> = {
   'resend-too-soon': 'A code was just sent. Wait a moment before asking again.',
   'daily-cap': 'Sign-in email is busy today. Try again later.',
   'monthly-cap': 'Sign-in email is busy. Try again later.',
-  'too-many-for-email': 'Too many codes for this email. Try again in an hour.',
+  'too-many-for-email': 'Lots of codes were sent to this email. If you have one, tap “I already have a code”. Otherwise try again in an hour.',
   'too-many-for-ip': 'Too many tries from this network. Try again later.',
   'bad-code': 'Enter the 6-digit code from the email.',
-  'wrong-code': 'That code isn’t right.',
+  'wrong-code': 'That code is incorrect. Check the newest email and try again.',
   'no-code': 'Ask for a new code.',
   'code-expired': 'That code expired. Ask for a new one.',
   'too-many-attempts': 'Too many wrong tries. Ask for a new code.',
@@ -69,8 +69,10 @@ const MESSAGES: Record<string, string> = {
   'too-many-tickets': 'Thanks! You’ve sent a lot today. Try again a bit later.',
   suspended: 'This account is paused. Contact The Ops Desk if you think this is a mistake.',
 };
-export const messageFor = (e: unknown) =>
-  e instanceof ApiError ? MESSAGES[e.code] ?? 'Something went wrong. Try again.' : MESSAGES.network;
+export const messageFor = (e: unknown) => {
+  const code = e && typeof e === 'object' && 'code' in e ? String((e as { code: unknown }).code) : 'network';
+  return MESSAGES[code] ?? (code === 'server' ? 'Ace Lab had a hiccup. Try again in a minute.' : 'Something went wrong. Try again.');
+};
 
 async function req<T>(method: string, path: string, token?: string | null, body?: unknown): Promise<T> {
   if (!ACCOUNTS_ENABLED) throw new ApiError(0, 'not-configured', null);

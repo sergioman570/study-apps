@@ -683,6 +683,7 @@ export default {
   fetch: (req, env) => {
     const { pathname } = new URL(req.url);
     if (pathname.startsWith('/v1/') || !env.ASSETS) return handle(req, env);
+    if (pathname === '/_sitemap' || pathname.startsWith('/_sitemap/')) return new Response('Not found', { status: 404 });
     return env.ASSETS.fetch(req);
   },
 };

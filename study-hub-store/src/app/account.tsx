@@ -34,7 +34,14 @@ export default function AccountScreen() {
     try {
       const r = await requestCode(email);
       setStep('code'); setCode(''); setWait(r.resendAfterSeconds); setMins(r.expiresMinutes);
-    } catch (e) { setMsg(messageFor(e)); }
+    } catch (e) {
+      const s = (e as { body?: { resendAfterSeconds?: number }; code?: string });
+      if (s?.code === 'resend-too-soon') {
+        // A code is already on its way: go straight to entering it.
+        setStep('code'); setWait(s.body?.resendAfterSeconds ?? 60);
+        setMsg(`A code was just sent. Enter it below, or ask for a new one in ${s.body?.resendAfterSeconds ?? 60}s.`);
+      } else setMsg(messageFor(e));
+    }
     setBusy(false);
   };
   const verify = async () => {
@@ -87,10 +94,11 @@ export default function AccountScreen() {
               autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" returnKeyType="send" onSubmitEditing={send}
             />
             <Button title={busy ? 'Sending…' : 'Email me a code'} onPress={send} disabled={busy || !email.includes('@') || !ACCOUNTS_ENABLED} />
+            <Button testID="have-code" kind="ghost" title="I already have a code" onPress={() => { setStep('code'); setMsg(''); }} disabled={!email.includes('@')} />
           </>
         ) : (
           <>
-            <ThemedText type="small">Code sent to {email}. It works for {mins} minutes.</ThemedText>
+            <ThemedText type="small">Enter the 6-digit code we emailed to {email}. Codes work for {mins} minutes.</ThemedText>
             <TextInput
               testID="code-input" accessibilityLabel="6-digit code" style={[input, styles.code]} value={code}
               onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))}

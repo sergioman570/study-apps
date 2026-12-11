@@ -3,7 +3,9 @@
 name = "acelab-api"
 main = "src/index.mjs"
 compatibility_date = "2026-12-01"
-workers_dev = true
+workers_dev = true                # old link keeps working as a fallback
+# Sam owns theopsdesk.ca (Dec 11): the app also answers at acelab.theopsdesk.ca. Cloudflare adds the DNS record itself.
+routes = [{ pattern = "acelab.theopsdesk.ca", custom_domain = true }]
 
 # Web app (build first: `npm run build:web` in study-hub-store/). API stays on /v1/*.
 [assets]

@@ -28,7 +28,7 @@ export default function PersonScreen() {
   }, [token, accountId]);
   useFocusEffect(load);
 
-  if (!me || me.role === 'member') return <Screen><ThemedText>Only the owner or an admin can open this.</ThemedText></Screen>;
+  if (!me || me.role === 'member') return <Screen><Empty icon="lock-closed" title="Owner and admins only"><Button title="Go home" icon="home" onPress={() => router.replace('/')} /></Empty></Screen>;
   if (!d) return <Screen>{msg ? <Empty icon="alert-circle" title={msg} /> : <Loading />}</Screen>;
   const a = d.account; const owner = me.role === 'owner'; const isOwnerCard = a.role === 'owner';
   const run = async (f: () => Promise<unknown>, done: string) => { setMsg(''); try { await f(); setMsg(done); load(); } catch (e) { setMsg(messageFor(e)); } };

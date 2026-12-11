@@ -32,7 +32,7 @@ export default function ProgressScreen() {
       <Hero title="Progress" icon="stats-chart" tone="green" />
       <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
         <Stat icon={'flame' as never} tone="amber" value={`${streak.days}`} label="day streak" />
-        <Stat icon={'checkmark-done' as never} tone="green" value={`${answered ? Math.round((right / answered) * 100) : 0}%`} label={`of ${answered} right`} />
+        <Stat icon={'checkmark-done' as never} tone="green" value={`${answered ? Math.round((right / answered) * 100) : 0}%`} label={`${right} of ${answered} right`} />
         <Stat icon={'book' as never} tone="purple" value={`${lessonsDone}`} label="lessons done" />
       </View>
       {account ? (

@@ -31,7 +31,7 @@ export default function AdminScreen() {
   useFocusEffect(load);
   useEffect(() => { const t = setInterval(load, 30000); return () => clearInterval(t); }, [load]); // live-ish: new signups appear
 
-  if (!account || account.role === 'member') return <Screen><ThemedText>Only the owner or an admin can open this.</ThemedText></Screen>;
+  if (!account || account.role === 'member') return <Screen><Empty icon="lock-closed" title="Owner and admins only"><Button title="Go home" icon="home" onPress={() => router.replace('/')} /></Empty></Screen>;
   const open = tickets?.filter((t) => t.status !== 'done').length ?? 0;
   const ql = q.trim().toLowerCase();
   const people = (rows ?? []).filter((r) => !ql || `${r.name} ${r.email} ${r.school} ${r.program}`.toLowerCase().includes(ql));

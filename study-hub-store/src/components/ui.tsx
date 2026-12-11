@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
+import { Image as RNImage } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
 import { Children, type ComponentProps, type ReactNode } from 'react';
@@ -9,6 +10,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { Backdrop, MaxContentWidth, Spacing, TileGrad } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+
+const LOGO = require('@/assets/images/logo-192.png');
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -54,7 +57,10 @@ export function IconTile({ icon, tone = 'purple', size = 48 }: { icon: IconName;
 export function AppLogo({ size = 56 }: { size?: number }) {
   return (
     <View style={[{ width: size, height: size, borderRadius: size * 0.26 }, glow('#7c3aed', size / 2.4, 0.55)]}>
-      <Image source={require('@/assets/images/logo-192.png')} priority="high" cachePolicy="memory-disk" transition={0} accessibilityLabel="Ace Lab" style={{ width: size, height: size, borderRadius: size * 0.26, borderWidth: 1, borderColor: 'rgba(192,132,252,0.35)' }} />
+      {Platform.OS === 'web'
+        // expo-image renders a lazy <img> on web, so the logo popped in late; RN Image loads at once.
+        ? <RNImage source={LOGO} accessibilityLabel="Ace Lab" style={{ width: size, height: size, borderRadius: size * 0.26, borderWidth: 1, borderColor: 'rgba(192,132,252,0.35)' }} />
+        : <Image source={LOGO} priority="high" cachePolicy="memory-disk" transition={0} accessibilityLabel="Ace Lab" style={{ width: size, height: size, borderRadius: size * 0.26, borderWidth: 1, borderColor: 'rgba(192,132,252,0.35)' }} />}
     </View>
   );
 }

@@ -67,8 +67,9 @@ export default function PlannerEdit() {
     const body = { kind, title: title.trim(), course: course.trim().toUpperCase(), at, endAt, repeat: weekly ? 'weekly' as const : '' as const, until: untilAt, location: location.trim(), weight: graded ? numOrNull(weight) : null, score: graded ? numOrNull(score) : null, outOf: graded ? numOrNull(outOf) : null, done, notes: notes.trim() };
     try {
       if (existing) await api.editPlan(token, existing.id, body); else await api.addPlan(token, body);
-      await refreshPlanner();
-      router.back();
+      await Promise.resolve(refreshPlanner()).catch(() => {});
+      setBusy(false);
+      if (router.canGoBack()) router.back(); else router.replace('/plan');
     } catch (e) { setMsg(messageFor(e)); setBusy(false); }
   }
   async function remove() {

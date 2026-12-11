@@ -1,6 +1,21 @@
 {
-  "current": "2026.12.11b",
+  "current": "2026.12.11c",
   "releases": [
+    {
+      "id": "2026.12.11c",
+      "version": "1.0.0",
+      "label": "Dec 11, 2026",
+      "title": "Fixes from testing",
+      "items": [
+        "A fast double-tap now counts an answer once",
+        "Planner always finishes saving and goes back",
+        "Sign-in: “I already have a code”, clearer wrong-code and wait messages",
+        "Accuracy reads “80 of 83 right”",
+        "Logo shows right away on the web",
+        "Locked pages have a Go home button",
+        "New home: acelab.theopsdesk.ca"
+      ]
+    },
     {
       "id": "2026.12.11b",
       "version": "1.0.0",

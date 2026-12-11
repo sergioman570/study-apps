@@ -1,5 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+/* eslint-disable react-hooks/refs -- the double-tap lock is only read in tap handlers, never while rendering */
+import { useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -30,6 +31,7 @@ export default function DrillScreen() {
 
   const [i, setI] = useState(0);
   const [score, setScore] = useState(0);
+  const lock = useRef('');
   const [result, setResult] = useState<null | boolean>(null);
   const [picked, setPicked] = useState<number | boolean | null>(null);
   const [text, setText] = useState('');
@@ -54,7 +56,8 @@ export default function DrillScreen() {
 
   const q = questions[i];
   const answer = (correct: boolean, choice: number | boolean | null) => {
-    if (result !== null) return;
+    if (result !== null || lock.current === `${round}:${i}`) return; // a fast double-tap must count once
+    lock.current = `${round}:${i}`;
     setPicked(choice);
     setResult(correct);
     if (correct) setScore((s) => s + 1);
