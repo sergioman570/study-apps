@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 import { api, ApiError, type Account, type Profile } from '@/lib/api';
 import { secure } from '@/lib/secure';
+import { offline } from '@/lib/offline';
 
 const TOKEN_KEY = 'acelab.session';
 const ACCOUNT_KEY = 'acelab.session.account';
@@ -77,6 +78,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     await secure.del(PROFILE_KEY).catch(() => {});
     await secure.del(TOKEN_KEY).catch(() => {});
     await secure.del(ACCOUNT_KEY).catch(() => {});
+    await offline.clear();
     if (t) api.signOut(t).catch(() => {});
   }, [token]);
 

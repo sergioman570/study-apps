@@ -32,6 +32,15 @@ if [ -d "$SH" ]; then
   node gen-catalog.mjs --studyhub "$SH" --out "$BK/catalog-$TS.sql"
   $W d1 execute acelab --remote --file "$BK/catalog-$TS.sql"
 else echo "   skipped: $SH not found"; fi
+echo "== 4c. Sam's private exam packs (owner-only; Drive folder 'Ace Lab - Exam Packs Dec 2026')"
+EP="${EXAM_PACKS_DIR:-$(find "$HOME/Library/CloudStorage" -maxdepth 7 -type d -name 'Ace Lab - Exam Packs Dec 2026' 2>/dev/null | head -1)}"
+if [ -n "$EP" ] && [ -d "$EP" ]; then
+  PACKS=(); while IFS= read -r f; do PACKS+=("$f"); done < <(find "$EP" -type f -name 'pack-ACE-*.json' | sort)
+  if [ ${#PACKS[@]} -gt 0 ]; then
+    node gen-exam-packs.mjs --out "$BK/exam-packs-$TS.sql" "${PACKS[@]}"
+    $W d1 execute acelab --remote --file "$BK/exam-packs-$TS.sql"
+  else echo "   skipped: no pack-ACE-*.json in $EP"; fi
+else echo "   skipped: exam packs folder not found (set EXAM_PACKS_DIR)"; fi
 echo "== 5. build web app"; (cd .. && EXPO_PUBLIC_CHANNEL=production npx expo export --platform web --output-dir dist)
 echo "== 6. deploy"; $W deploy
 node survival.mjs snapshot "$BK/after-$TS.json"

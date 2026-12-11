@@ -1,17 +1,39 @@
 import { Fragment } from 'react';
-import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 
 // Small renderer for the markdown Grinch writes: paragraphs, "- " and "1. "
 // lists (indented = nested), **bold**, *italic*. Raw links are shortened.
 export function Markdown({ text, small }: { text: string; small?: boolean }) {
-  const lines = text.split('\n');
+  // Fenced ``` blocks become one monospace block (diagrams, terminal output); the rest is line-based.
+  const lines: string[] = [];
+  const blocks = new Map<number, string>();
+  let fence: string[] | null = null;
+  for (const l of text.split('\n')) {
+    if (/^\s*```/.test(l)) {
+      if (fence) { blocks.set(lines.length, fence.join('\n')); lines.push('\u0000'); fence = null; } else fence = [];
+      continue;
+    }
+    if (fence) fence.push(l); else lines.push(l);
+  }
+  if (fence) { blocks.set(lines.length, fence.join('\n')); lines.push('\u0000'); }
   return (
     <View style={{ gap: 6 }}>
       {lines.map((raw, i) => {
+        if (blocks.has(i)) {
+          return (
+            <View key={i} style={styles.pre} testID="md-code">
+              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                <Text style={[styles.code, styles.preText]} selectable>{blocks.get(i)}</Text>
+              </ScrollView>
+            </View>
+          );
+        }
         if (!raw.trim()) return null;
         const t = raw.trim();
+        const h = t.match(/^(#{1,4})\s+(.*)$/);
+        if (h) return <ThemedText key={i} type={h[1].length === 1 ? 'subtitle' : 'smallBold'} style={h[1].length === 1 ? { fontSize: 20, lineHeight: 26 } : { fontSize: 16, marginTop: 6 }}><Inline text={h[2]} /></ThemedText>;
         if (/^\|?[\s:|-]+\|?$/.test(t) && t.includes('-') && t.includes('|')) return null;
         if (t.startsWith('|') && (t.match(/\|/g) ?? []).length >= 2) {
           const cells = t.replace(/^\||\|$/g, '').split('|').map((x) => x.trim());
@@ -65,6 +87,8 @@ function linkLabel(u: string) {
 }
 
 const styles = StyleSheet.create({
+  pre: { backgroundColor: '#15132e', borderRadius: 12, borderWidth: 1, borderColor: '#2c2955', padding: 10 },
+  preText: { backgroundColor: 'transparent', fontSize: 12.5, lineHeight: 18 },
   row: { flexDirection: 'row', gap: 6 },
   trow: { flexDirection: 'row', gap: 10, paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: '#2c2955' },
   thead: { borderBottomWidth: 1, borderColor: '#8b5cf6' },

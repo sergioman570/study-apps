@@ -157,7 +157,7 @@ const COURSES = {
   CST8182: { name: 'Networking Fundamentals', dir: 'net', icon: 'git-network', tone: 'blue' },
   CST8207: { name: 'GNU/Linux System Support', dir: 'linux', icon: 'terminal', tone: 'green' },
   CST8202: { name: 'Windows Desktop Support', dir: 'win', icon: 'logo-windows', tone: 'indigo' },
-  ENL1004: { name: 'Professional Communication', icon: 'create', tone: 'pink' },
+  ENL1004: { name: 'Professional Communication Essentials', icon: 'create', tone: 'pink' },
   DSN2003: { name: 'AI Creativity, Impact & Ethics', icon: 'sparkles', tone: 'purple' },
 };
 const SKIP_TAGS = new Set(['found', 'lab']);

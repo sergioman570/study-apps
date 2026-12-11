@@ -36,9 +36,10 @@ export function occurrences(items: PlanItem[], from: number, to: number) {
   for (const it of items) {
     if (it.repeat !== 'weekly') { if (it.at >= from && it.at < to) out.push({ item: it, at: it.at }); continue; }
     const end = Math.min(to, it.until ?? to);
-    let t = it.at;
-    if (t < from) t += Math.ceil((from - t) / (7 * DAY)) * 7 * DAY;
-    for (; t < end; t += 7 * DAY) out.push({ item: it, at: t });
+    // Step in local calendar weeks (setDate + 7) so a 3:30 PM class stays 3:30 PM across DST changes.
+    const d = new Date(it.at);
+    if (d.getTime() < from) d.setDate(d.getDate() + 7 * Math.max(0, Math.floor((from - d.getTime()) / (7 * DAY)) - 1));
+    for (let guard = 0; d.getTime() < end && guard < 600; guard++, d.setDate(d.getDate() + 7)) if (d.getTime() >= from) out.push({ item: it, at: d.getTime() });
   }
   return out.sort((a, b) => a.at - b.at);
 }

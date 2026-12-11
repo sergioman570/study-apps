@@ -23,7 +23,7 @@ export type ClassInfo = {
 export type ClassRow = ClassInfo & { lessonCount: number; doneCount: number; enrolled: boolean };
 export type LessonRow = { id: string; title: string; position: number; packId: string | null; topicId: string | null; itemCount: number; done: boolean };
 export type LessonItem =
-  | { id: string; type: 'mc'; q: string; options: string[]; answer: number; explain?: string }
+  | { id: string; type: 'mc'; q: string; options: string[]; answer: number; explain?: string; hint?: string; help?: string; wrong?: Record<string, string>; ref?: string; qnum?: number; fromQ?: number }
   | { id: string; type: 'tf'; q: string; answer: boolean; explain?: string }
   | { id: string; type: 'multi'; q: string; options: string[]; answers: number[]; explain?: string }
   | { id: string; type: 'input'; q: string; accept: string[]; explain?: string }
