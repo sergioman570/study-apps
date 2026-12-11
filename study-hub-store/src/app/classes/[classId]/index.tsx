@@ -8,7 +8,7 @@ import { Badge, Bar, Button, Card, Chip, Empty, IconTile, Loading, Screen, Secti
 import { useTheme } from '@/hooks/use-theme';
 import { api, ApiError, messageFor, type ClassInfo, type LessonRow } from '@/lib/api';
 import { useAccount } from '@/state/account';
-import { refreshClasses, toneFor, useClasses } from '@/state/classes';
+import { refreshClasses, toneFor, codeOf, useClasses } from '@/state/classes';
 
 export default function ClassScreen() {
   const c = useTheme();
@@ -64,6 +64,7 @@ export default function ClassScreen() {
         <View style={styles.head}>
           <IconTile icon={(info.icon || 'book') as never} tone={toneFor(info)} size={64} />
           <View style={{ flex: 1, gap: 4 }}>
+            {codeOf(info) ? <ThemedText type="smallBold" testID="class-code" style={{ fontSize: 13, letterSpacing: 1.6, color: c.accent2 }}>{codeOf(info)}</ThemedText> : null}
             <ThemedText type="subtitle" style={{ fontSize: 22, lineHeight: 28 }} testID="class-title">{info.title}</ThemedText>
             {info.summary ? <ThemedText type="small" themeColor="textSecondary">{info.summary}</ThemedText> : null}
             <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>

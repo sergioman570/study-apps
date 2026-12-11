@@ -4,7 +4,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button, Empty, Hero, Loading, MenuTile, RowLink, Screen, SectionTitle, TileGrid } from '@/components/ui';
 import { messageFor } from '@/lib/api';
 import { useAccount } from '@/state/account';
-import { pct, toneFor, useClasses } from '@/state/classes';
+import { pct, toneFor, codeOf, useClasses } from '@/state/classes';
 
 export default function MyClasses() {
   const { account } = useAccount();
@@ -21,8 +21,9 @@ export default function MyClasses() {
     );
   }
   const mine = (classes ?? []).filter((c) => c.enrolled);
-  const own = mine.filter((c) => c.access === 'personal');
-  const joined = mine.filter((c) => c.access !== 'personal');
+  const courses = mine.filter((c) => codeOf(c)).sort((a, b) => (a.subject + a.title).localeCompare(b.subject + b.title));
+  const own = mine.filter((c) => !codeOf(c) && c.access === 'personal');
+  const joined = mine.filter((c) => !codeOf(c) && c.access !== 'personal');
   return (
     <Screen edges={['top', 'left', 'right']}>
       <Hero title="My classes" sub={classes ? `${mine.length} added` : undefined} icon="library" tone="indigo" />
@@ -37,9 +38,15 @@ export default function MyClasses() {
         <Empty icon="sparkles" title="No classes yet" sub="Browse the catalog or make your own class for anything you’re taking." />
       ) : (
         <>
+          {courses.length ? <SectionTitle>Your courses</SectionTitle> : null}
+          {courses.map((c) => (
+            <RowLink key={c.id} progress={pct(c)} testID={`class-${c.id}`} href={`/classes/${c.id}`} icon={(c.icon || 'book') as never} tone={toneFor(c)} kicker={codeOf(c)} title={c.title}
+              subtitle={`${c.lessonCount} lessons · ${c.itemCount} items${c.visibility === 'private' ? ' · only you' : c.access === 'code' ? ' · join-code class' : ''}`} right={`${Math.round(pct(c) * 100)}%`}
+              badge={c.status === 'DRAFT' ? 'DRAFT · NOT QA-CLEARED' : undefined} />
+          ))}
           {joined.length ? <SectionTitle>Added</SectionTitle> : null}
           {joined.map((c) => (
-            <RowLink key={c.id} progress={pct(c)} testID={`class-${c.id}`} href={`/classes/${c.id}`} icon={(c.icon || 'book') as never} tone={toneFor(c)} title={c.title}
+            <RowLink key={c.id} progress={pct(c)} testID={`class-${c.id}`} href={`/classes/${c.id}`} icon={(c.icon || 'book') as never} tone={toneFor(c)} kicker={codeOf(c)} title={c.title}
                 subtitle={`${c.doneCount}/${c.lessonCount} lessons${c.visibility === 'private' ? ' · private' : ''}`} right={`${Math.round(pct(c) * 100)}%`}
                 badge={c.status === 'DRAFT' ? 'DRAFT · NOT QA-CLEARED' : undefined} />
           ))}

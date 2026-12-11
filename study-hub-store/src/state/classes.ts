@@ -40,4 +40,8 @@ const FAMILY_TONE: Record<string, string> = {
   'Computer Science & IT': 'indigo', Math: 'blue', Mathematics: 'blue', English: 'pink', Sciences: 'green', Science: 'green',
   Business: 'amber', 'Social Sciences': 'teal', Health: 'rose', Arts: 'purple', Trades: 'amber', 'Academic Skills': 'slate', Languages: 'pink',
 };
-export const toneFor = (c: { family?: string; access?: string }) => (c.access === 'personal' ? 'purple' : FAMILY_TONE[c.family ?? ''] ?? 'purple');
+const CODE_TONE: Record<string, string> = { CST8182: 'blue', CST8207: 'green', CST8202: 'indigo', ENL1004: 'pink', DSN2003: 'purple' };
+/** A course code like "CST8182" when the class has one. */
+export const codeOf = (c: { subject?: string }) => (/^[A-Z]{3}\d{4}$/.test(c.subject ?? '') ? c.subject : undefined);
+export const toneFor = (c: { family?: string; access?: string; subject?: string }) =>
+  CODE_TONE[c.subject ?? ''] ?? (c.access === 'personal' ? 'purple' : FAMILY_TONE[c.family ?? ''] ?? 'purple');

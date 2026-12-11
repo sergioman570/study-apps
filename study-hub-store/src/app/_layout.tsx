@@ -40,6 +40,7 @@ function Nav() {
         <Stack.Screen name="classes/[classId]/add" options={{ title: 'Add a lesson' }} />
         <Stack.Screen name="lesson/[lessonId]" options={{ title: '' }} />
         <Stack.Screen name="admin" options={{ title: 'Accounts' }} />
+        <Stack.Screen name="planner/edit" options={{ title: "" }} />
         <Stack.Screen name="archive" options={{ title: 'Study Hub archive' }} />
       </Stack>
     </ThemeProvider>

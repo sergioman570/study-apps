@@ -26,6 +26,7 @@ export default function TabsLayout() {
       }}>
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('home', 'home-outline'), tabBarButtonTestID: 'tab-home' }} />
       <Tabs.Screen name="classes" options={{ title: 'Classes', tabBarIcon: icon('library', 'library-outline'), tabBarButtonTestID: 'tab-classes' }} />
+      <Tabs.Screen name="plan" options={{ title: 'Plan', tabBarIcon: icon('calendar', 'calendar-outline'), tabBarButtonTestID: 'tab-plan' }} />
       <Tabs.Screen name="progress" options={{ title: 'Progress', tabBarIcon: icon('stats-chart', 'stats-chart-outline'), tabBarButtonTestID: 'tab-progress' }} />
       <Tabs.Screen name="more" options={{ title: 'More', tabBarIcon: icon('grid', 'grid-outline'), tabBarButtonTestID: 'tab-more' }} />
     </Tabs>

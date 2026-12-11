@@ -5,7 +5,7 @@ import { Bar, Card, Hero, IconTile, RowLink, Screen, SectionTitle } from '@/comp
 import { PACKS, isQuestion } from '@/content/library';
 import { LEVEL_LABEL } from '@/content/types';
 import { useAccount } from '@/state/account';
-import { pct, toneFor, useClasses } from '@/state/classes';
+import { pct, toneFor, codeOf, useClasses } from '@/state/classes';
 import { mastery, useStore } from '@/state/store';
 
 function Stat({ icon, tone, value, label }: { icon: never; tone: string; value: string; label: string }) {
@@ -39,7 +39,7 @@ export default function ProgressScreen() {
         <>
           <SectionTitle>Your classes</SectionTitle>
           {mine.length === 0 ? <Card><ThemedText themeColor="textSecondary">Add a class to see progress here.</ThemedText></Card> : mine.map((c) => (
-            <RowLink key={c.id} progress={pct(c)} href={`/classes/${c.id}`} icon={(c.icon || 'book') as never} tone={toneFor(c)} title={c.title} subtitle={`${c.doneCount}/${c.lessonCount} lessons`} right={`${Math.round(pct(c) * 100)}%`} />
+            <RowLink key={c.id} progress={pct(c)} href={`/classes/${c.id}`} icon={(c.icon || 'book') as never} tone={toneFor(c)} kicker={codeOf(c)} title={c.title} subtitle={`${c.doneCount}/${c.lessonCount} lessons`} right={`${Math.round(pct(c) * 100)}%`} />
           ))}
         </>
       ) : null}

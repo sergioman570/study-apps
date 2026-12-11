@@ -138,11 +138,11 @@ for (const f of gameFiles.filter((f) => /^checked_game_/.test(f) && !/terminal_d
 
 // code-joined CST practice banks (for classmates)
 const BANKS = [
-  ['CST8182', 'Networking Fundamentals (CST8182) practice bank', 'networking', 'git-network'],
-  ['CST8202', 'Windows Desktop Support (CST8202) practice bank', 'windows', 'logo-windows'],
-  ['CST8207', 'GNU/Linux System Support (CST8207) practice bank', 'linux', 'terminal'],
-  ['DSN2003', 'DSN2003 practice bank', 'design', 'color-palette'],
-  ['ENL1004', 'ENL1004 practice bank', 'english writing', 'create'],
+  ['CST8182', 'Networking Fundamentals · practice bank', 'networking', 'git-network'],
+  ['CST8202', 'Windows Desktop Support · practice bank', 'windows', 'logo-windows'],
+  ['CST8207', 'GNU/Linux System Support · practice bank', 'linux', 'terminal'],
+  ['DSN2003', 'AI Creativity, Impact & Ethics · practice bank', 'design ai', 'sparkles'],
+  ['ENL1004', 'Professional Communication · practice bank', 'english writing', 'create'],
 ];
 for (const [code, title, tags, icon] of BANKS) {
   const c = cls({ id: `bank-${code.toLowerCase()}`, title, summary: 'Practice questions, flashcards and fixes from Study Hub. Join with a class code.', subject: code, family: 'Computer Science & IT', level: 'college', tags: `${tags} ${code.toLowerCase()} cst`, icon, status: 'CLEARED', access: 'code' });
@@ -151,20 +151,43 @@ for (const [code, title, tags, icon] of BANKS) {
   for (const f of tg) { const d = readPack(join(gameDir, f)); addItemLessons(c, txt(d.title ?? f.replace(/\.json$/, '').replace(/_/g, ' ')), (d.items ?? []).flatMap((it) => fromPackItem(it, 'game')), 15); }
 }
 
-// owner-private: the owner's own Study Hub courses
-for (const [dir, id, title, icon] of [['net', 'my-cst8182', 'My CST8182 Networking (from Study Hub)', 'git-network'], ['linux', 'my-cst8207', 'My CST8207 Linux (from Study Hub)', 'terminal'], ['win', 'my-cst8202', 'My CST8202 Windows (from Study Hub)', 'logo-windows']]) {
-  if (!existsSync(join(root, dir, 'index.html'))) continue;
-  const { COURSE: C } = loadCourse(root, dir);
-  if (!C?.units) continue;
-  const c = cls({ id, title, summary: 'Private. Only your owner account can see this.', subject: C.short ?? dir, family: 'Computer Science & IT', level: 'college', tags: 'private', icon, status: 'CLEARED', access: 'private' });
-  for (const u of C.units) for (const l of u.lessons ?? []) {
+// owner-private: the owner's own courses. Everything Study Hub has for each one,
+// exam prep first. Stable ids (my-<code>) so progress survives regeneration.
+const COURSES = {
+  CST8182: { name: 'Networking Fundamentals', dir: 'net', icon: 'git-network', tone: 'blue' },
+  CST8207: { name: 'GNU/Linux System Support', dir: 'linux', icon: 'terminal', tone: 'green' },
+  CST8202: { name: 'Windows Desktop Support', dir: 'win', icon: 'logo-windows', tone: 'indigo' },
+  ENL1004: { name: 'Professional Communication', icon: 'create', tone: 'pink' },
+  DSN2003: { name: 'AI Creativity, Impact & Ethics', icon: 'sparkles', tone: 'purple' },
+};
+const SKIP_TAGS = new Set(['found', 'lab']);
+for (const [code, k] of Object.entries(COURSES)) {
+  const c = cls({ id: `my-${code.toLowerCase()}`, title: k.name, summary: `Your ${code} class: exam prep, every lesson, question bank and flashcards from Study Hub. Only your owner account can see it.`, subject: code, family: 'Computer Science & IT', level: 'college', tags: `private ${code.toLowerCase()}`, icon: k.icon, status: 'CLEARED', access: 'private' });
+  const C = k.dir && existsSync(join(root, k.dir, 'index.html')) ? loadCourse(root, k.dir).COURSE : null;
+  if (C?.bank) {
+    // 1. exam prep: one set per exam tag, named after the matching mock
+    const byTag = {};
+    for (const b of C.bank.filter((x) => x.t)) for (const t of b.tags ?? []) if (!SKIP_TAGS.has(t)) (byTag[t] ??= []).push(b);
+    for (const [tag, list] of Object.entries(byTag).sort((a, b) => (a[0] === 'final' ? -1 : b[0] === 'final' ? 1 : 0))) {
+      if (list.length < 8) continue;
+      const mock = (C.mocks ?? []).find((m) => m.id === tag || m.id === 'fin' && tag === 'final') ?? (C.mocks ?? []).find((m) => m.mix?.tags?.includes(tag));
+      const label = mock ? txt(mock.title).replace(/\s*mock\b/i, '') : `${tag.toUpperCase()} prep`;
+      addItemLessons(c, `Exam prep · ${label}`, list.flatMap(fromStep), 25, mock ? `Practice for ${label}. ${mock.minutes ? `Real one: about ${mock.minutes} minutes.` : ''}` : undefined);
+    }
+  }
+  if (C?.sheets?.length) for (const sh of C.sheets) c.lessons.push({ title: `Cheat sheet · ${txt(sh.title)}`.slice(0, 160), body: md(sh.html), items: [] });
+  if (C?.examples?.length) c.lessons.push({ title: 'Worked examples', body: 'Read the problem, try it, then reveal the steps.', items: clean(C.examples.map((x) => ({ id: nid(), type: 'open', q: `${txt(x.title)}: ${txt(x.problem)}`, answer: `${(x.steps ?? []).map((st, i) => `${i + 1}. ${txt(st)}`).join('\n')}\n\n**Answer:** ${txt(x.answer ?? '')}` }))) });
+  if (C?.units) for (const u of C.units) for (const l of u.lessons ?? []) {
     const learn = (l.steps ?? []).filter((s) => s.t === 'learn').map((s) => `**${txt(s.title ?? '')}**\n\n${md(s.html)}`).join('\n\n');
-    const items = (l.steps ?? []).flatMap(fromStep);
+    const items = clean((l.steps ?? []).flatMap(fromStep));
     c.lessons.push({ title: `${txt(u.title)} · ${txt(l.title)}`.slice(0, 160), body: learn || `${items.length} practice questions.`, items });
   }
-  addItemLessons(c, 'Question bank', (C.bank ?? []).filter((b) => b.t).flatMap(fromStep), 25);
-  addItemLessons(c, 'Flashcards', (C.cards ?? []).map((k) => ({ id: nid(), type: 'card', front: txt(k.front), back: txt(k.back) })), 30);
-  if (Array.isArray(C.glossary)) addItemLessons(c, 'Glossary', C.glossary.map(([a, b]) => ({ id: nid(), type: 'card', front: txt(a), back: txt(b) })), 40);
+  if (C?.termChallenges?.length) addItemLessons(c, 'Terminal challenges', C.termChallenges.map((t) => ({ id: nid(), type: 'open', q: `${txt(t.title)}: ${txt(t.task)}`, answer: txt(t.hint ?? '') })), 10, 'Do these in a real terminal, then check the hint.');
+  if (C?.bank) addItemLessons(c, 'Question bank', C.bank.filter((b) => b.t).flatMap(fromStep), 25);
+  if (C?.cards) addItemLessons(c, 'Flashcards', C.cards.map((x) => ({ id: nid(), type: 'card', front: txt(x.front), back: txt(x.back) })), 30);
+  if (Array.isArray(C?.glossary)) addItemLessons(c, 'Glossary', C.glossary.map(([a, b]) => ({ id: nid(), type: 'card', front: txt(a), back: txt(b) })), 40);
+  packInto(c, files(new RegExp(`^${code}_`)));
+  if (C?.videos?.length) c.lessons.push({ title: 'Videos', body: `Checked videos for ${code}.\n\n${C.videos.filter((v) => /^https:\/\//.test(v.url ?? '')).map((v) => `- **${txt(v.title)}** (${txt(v.channel ?? '')}): ${txt(v.why ?? '')} ${v.url}`).join('\n')}`, items: [] });
 }
 
 // ---------- SQL ----------

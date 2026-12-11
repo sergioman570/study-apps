@@ -445,6 +445,75 @@ async function ownerVault(env, me, key) {
   return { entries: results.map((r) => ({ key: r.key, source: r.source, importedAt: r.imported_at, size: r.size })) };
 }
 
+// ---------- planner (per account, never shared) ----------
+
+const KINDS = ['class', 'assignment', 'exam', 'event'];
+const MAX_PLANNER = 3000;
+const num0 = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const PCOLS = 'id, kind, course, title, at, end_at, repeat, until_at, location, weight, score, out_of, done, notes, ext_id';
+const pOut = (r) => ({ id: r.id, kind: r.kind, course: r.course, title: r.title, at: r.at, endAt: r.end_at, repeat: r.repeat, until: r.until_at, location: r.location, weight: r.weight, score: r.score, outOf: r.out_of, done: !!r.done, notes: r.notes, extId: r.ext_id });
+
+function cleanPlan(b) {
+  const kind = KINDS.includes(b?.kind) ? b.kind : null;
+  const title = clip(b?.title, 140);
+  const at = num0(b?.at);
+  if (!kind || !title || at === null || at < 0) throw new HttpError(400, 'bad-planner-item');
+  const endAt = num0(b.endAt), until = num0(b.until);
+  const pct = (v) => { const n = num0(v); return n === null ? null : Math.max(0, Math.min(n, 100000)); };
+  return {
+    kind, title, at, endAt: endAt !== null && endAt >= at ? endAt : null,
+    repeat: b.repeat === 'weekly' ? 'weekly' : '', until: until !== null && until >= at ? until : null,
+    course: clip(b.course, 40), location: clip(b.location, 120),
+    weight: pct(b.weight), score: pct(b.score), outOf: pct(b.outOf),
+    done: b.done ? 1 : 0, notes: clip(b.notes, 2000), extId: clip(b.extId, 120) || null,
+  };
+}
+
+async function listPlanner(env, me) {
+  const { results } = await env.DB.prepare(`SELECT ${PCOLS} FROM planner_items WHERE account_id = ? ORDER BY at`).bind(me.id).all();
+  return { items: results.map(pOut) };
+}
+
+async function upsertPlan(db, me, x, now, id) {
+  if (id) {
+    const r = await db.prepare(`UPDATE planner_items SET kind=?, course=?, title=?, at=?, end_at=?, repeat=?, until_at=?, location=?, weight=?, score=?, out_of=?, done=?, notes=?, updated_at=? WHERE id = ? AND account_id = ?`)
+      .bind(x.kind, x.course, x.title, x.at, x.endAt, x.repeat, x.until, x.location, x.weight, x.score, x.outOf, x.done, x.notes, now, id, me.id).run();
+    if (!r.meta?.changes) throw new HttpError(404, 'no-item');
+    return id;
+  }
+  if (x.extId) {
+    const ex = await db.prepare('SELECT id FROM planner_items WHERE account_id = ? AND ext_id = ?').bind(me.id, x.extId).first();
+    if (ex) return upsertPlan(db, me, x, now, ex.id);
+  }
+  const n = await db.prepare('SELECT COUNT(*) AS n FROM planner_items WHERE account_id = ?').bind(me.id).first();
+  if (n.n >= MAX_PLANNER) throw new HttpError(429, 'planner-full');
+  const nid = newId('pl');
+  await db.prepare(`INSERT INTO planner_items (id, account_id, kind, course, title, at, end_at, repeat, until_at, location, weight, score, out_of, done, notes, ext_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .bind(nid, me.id, x.kind, x.course, x.title, x.at, x.endAt, x.repeat, x.until, x.location, x.weight, x.score, x.outOf, x.done, x.notes, x.extId, now, now).run();
+  return nid;
+}
+
+async function savePlan(req, env, me, now, id) {
+  const x = cleanPlan(await body(req));
+  return { id: await upsertPlan(env.DB, me, x, now, id) };
+}
+
+async function importPlan(req, env, me, now) {
+  const b = await body(req);
+  const list = Array.isArray(b?.items) ? b.items.slice(0, 500) : [];
+  if (!list.length) throw new HttpError(400, 'no-items');
+  const xs = list.map(cleanPlan); // all valid or nothing
+  let n = 0;
+  for (const x of xs) { await upsertPlan(env.DB, me, x, now); n++; }
+  return { imported: n };
+}
+
+async function deletePlan(env, me, id) {
+  const r = await env.DB.prepare('DELETE FROM planner_items WHERE id = ? AND account_id = ?').bind(id, me.id).run();
+  if (!r.meta?.changes) throw new HttpError(404, 'no-item');
+  return { ok: true };
+}
+
 // ---------- router ----------
 
 export async function handle(req, env, now = Date.now()) {
@@ -480,8 +549,13 @@ export async function handle(req, env, now = Date.now()) {
     if (p === '/v1/admin/accounts' && req.method === 'GET') return json(200, await adminAccounts(env, me), cors);
     if (p === '/v1/admin/grant' && req.method === 'POST') return json(200, await adminGrant(req, env, me, now), cors);
     if (p === '/v1/admin/class-access' && req.method === 'POST') return json(200, await adminClassAccess(req, env, me), cors);
+    if (p === '/v1/planner' && req.method === 'GET') return json(200, await listPlanner(env, me), cors);
+    if (p === '/v1/planner' && req.method === 'POST') return json(200, await savePlan(req, env, me, now), cors);
+    if (p === '/v1/planner/import' && req.method === 'POST') return json(200, await importPlan(req, env, me, now), cors);
+    if ((m = /^\/v1\/planner\/([\w-]{1,64})$/.exec(p)) && req.method === 'PUT') return json(200, await savePlan(req, env, me, now, m[1]), cors);
+    if ((m = /^\/v1\/planner\/([\w-]{1,64})$/.exec(p)) && req.method === 'DELETE') return json(200, await deletePlan(env, me, m[1]), cors);
     if (p === '/v1/owner/vault' && req.method === 'GET') return json(200, await ownerVault(env, me), cors);
-    if ((m = /^\/v1\/owner\/vault\/([\w.:-]{1,120})$/.exec(p)) && req.method === 'GET') return json(200, await ownerVault(env, me, m[1]), cors);
+    if ((m = /^\/v1\/owner\/vault\/([\w.:%-]{1,400})$/.exec(p)) && req.method === 'GET') return json(200, await ownerVault(env, me, decodeURIComponent(m[1])), cors);
     return json(404, { error: 'not-found' }, cors);
   } catch (e) {
     if (e instanceof HttpError) return json(e.status, { error: e.code, ...(e.extra ?? {}) }, cors);

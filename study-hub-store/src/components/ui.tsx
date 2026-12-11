@@ -90,12 +90,13 @@ export function TileGrid({ children }: { children: ReactNode }) {
   );
 }
 
-export function RowLink({ href, title, subtitle, right, icon, tone, onPress, testID, badge, progress }: { href?: Href; title: string; subtitle?: string; right?: string; icon?: IconName; tone?: string; onPress?: () => void; testID?: string; badge?: string; progress?: number }) {
+export function RowLink({ href, title, subtitle, right, icon, tone, onPress, testID, badge, progress, kicker }: { href?: Href; kicker?: string; title: string; subtitle?: string; right?: string; icon?: IconName; tone?: string; onPress?: () => void; testID?: string; badge?: string; progress?: number }) {
   const c = useTheme();
   return (
     <Pressable testID={testID} accessibilityRole="link" onPress={onPress ?? (() => href && router.push(href))} style={({ pressed }) => [styles.row, { backgroundColor: c.backgroundElement, borderColor: c.border }, pressed && styles.pressed]}>
       {icon ? <IconTile icon={icon} tone={tone} size={40} /> : null}
       <View style={{ flex: 1, gap: 2 }}>
+        {kicker ? <ThemedText type="smallBold" style={{ fontSize: 12, letterSpacing: 1.2, color: c.accent2 }}>{kicker}</ThemedText> : null}
         <ThemedText type="smallBold" style={{ fontSize: 16 }} numberOfLines={2}>{title}</ThemedText>
         {subtitle ? <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>{subtitle}</ThemedText> : null}
         {badge ? <Badge text={badge} /> : null}

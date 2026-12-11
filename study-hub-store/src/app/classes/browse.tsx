@@ -4,7 +4,7 @@ import { ScrollView, View } from 'react-native';
 import { Chip, Empty, Field, Loading, RowLink, Screen, SectionTitle } from '@/components/ui';
 import { programTags, scoreClass } from '@/content/programs';
 import { useAccount } from '@/state/account';
-import { toneFor, useClasses } from '@/state/classes';
+import { toneFor, codeOf, useClasses } from '@/state/classes';
 
 const LEVELS = [['', 'All levels'], ['highschool', 'High school'], ['college', 'College'], ['university', 'University']] as const;
 
@@ -46,7 +46,7 @@ export default function Browse() {
         <View key={f} style={{ gap: 10 }}>
           <SectionTitle>{f}</SectionTitle>
           {cs.map((c) => (
-            <RowLink key={c.id} testID={`browse-${c.id}`} href={`/classes/${c.id}`} icon={(c.icon || 'book') as never} tone={toneFor(c)} title={c.title}
+            <RowLink key={c.id} testID={`browse-${c.id}`} href={`/classes/${c.id}`} icon={(c.icon || 'book') as never} tone={toneFor(c)} kicker={codeOf(c)} title={c.title}
               subtitle={`${c.lessonCount} lessons${c.itemCount ? ` · ${c.itemCount} items` : ''}${c.enrolled ? ' · added' : ''}`}
               badge={c.status === 'DRAFT' ? 'DRAFT · OWNER/ADMIN ONLY' : c.access === 'code' ? 'JOIN CODE CLASS' : undefined} />
           ))}

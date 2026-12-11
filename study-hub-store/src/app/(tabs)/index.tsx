@@ -1,5 +1,5 @@
 import { Redirect, router } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -8,7 +8,8 @@ import { programTags, scoreClass } from '@/content/programs';
 import { useTheme } from '@/hooks/use-theme';
 import { ACCOUNTS_ENABLED } from '@/lib/api';
 import { useAccount } from '@/state/account';
-import { pct, toneFor, useClasses } from '@/state/classes';
+import { pct, toneFor, codeOf, useClasses } from '@/state/classes';
+import { countdown, fmtDay, startOfDay, usePlanner } from '@/state/planner';
 import { useStore } from '@/state/store';
 
 export default function Home() {
@@ -16,6 +17,9 @@ export default function Home() {
   const { ready, account, profile } = useAccount();
   const store = useStore();
   const { classes } = useClasses();
+  const { items: plan } = usePlanner();
+  const [now] = useState(() => Date.now());
+  const exams = (plan ?? []).filter((i) => i.kind === 'exam' && i.at >= startOfDay(now)).sort((a, b) => a.at - b.at).slice(0, 3);
 
   const { mine, recommended } = useMemo(() => {
     const list = classes ?? [];
@@ -72,6 +76,15 @@ export default function Home() {
         {account.role !== 'member' ? <View style={[styles.role, { borderColor: c.accent2 }]}><ThemedText type="smallBold" style={{ color: c.accent2, fontSize: 12 }}>{account.role.toUpperCase()}</ThemedText></View> : null}
       </Card>
 
+      {exams.length ? (
+        <>
+          <SectionTitle action={<ThemedText type="smallBold" style={{ color: c.accent2 }} onPress={() => router.push('/plan')}>Planner</ThemedText>}>Exam countdown</SectionTitle>
+          {exams.map((e) => (
+            <RowLink key={e.id} testID={`home-exam-${e.id}`} icon="alarm" tone="rose" kicker={e.course || 'EXAM'} title={e.title} subtitle={fmtDay(e.at)} right={countdown(e.at, now)} href="/plan" />
+          ))}
+        </>
+      ) : null}
+
       <SectionTitle>Continue</SectionTitle>
       {classes === null ? <Loading /> : mine.length === 0 ? (
         <Card>
@@ -79,7 +92,7 @@ export default function Home() {
           <Button icon="search" title="Browse classes" onPress={() => router.push('/classes/browse')} />
         </Card>
       ) : mine.slice(0, 4).map((x) => (
-        <RowLink key={x.id} progress={pct(x)} testID={`home-class-${x.id}`} href={`/classes/${x.id}`} icon={(x.icon || 'book') as never} tone={toneFor(x)} title={x.title}
+        <RowLink key={x.id} progress={pct(x)} testID={`home-class-${x.id}`} href={`/classes/${x.id}`} icon={(x.icon || 'book') as never} tone={toneFor(x)} kicker={codeOf(x)} title={x.title}
             subtitle={`${x.doneCount}/${x.lessonCount} lessons${x.itemCount ? ` · ${x.itemCount} items` : ''}`} right={`${Math.round(pct(x) * 100)}%`} />
       ))}
 
@@ -87,7 +100,7 @@ export default function Home() {
         <>
           <SectionTitle>Recommended for you</SectionTitle>
           {recommended.map((x) => (
-            <RowLink key={x.id} href={`/classes/${x.id}`} icon={(x.icon || 'book') as never} tone={toneFor(x)} title={x.title} subtitle={x.summary} badge={x.status === 'DRAFT' ? 'DRAFT' : undefined} />
+            <RowLink key={x.id} href={`/classes/${x.id}`} icon={(x.icon || 'book') as never} tone={toneFor(x)} kicker={codeOf(x)} title={x.title} subtitle={x.summary} badge={x.status === 'DRAFT' ? 'DRAFT' : undefined} />
           ))}
         </>
       ) : null}
