@@ -47,7 +47,8 @@ if [ -n "$CM" ] && [ -d "$CM" ]; then
   MILL=(); while IFS= read -r f; do MILL+=("$f"); done < <(find "$CM" -type f -name 'pack-ACE-*.json' ! -name 'pack-ACE-CST*' | sort)
   if [ ${#MILL[@]} -gt 0 ]; then
     node gen-packs.mjs --out "$BK/mill-packs-$TS.sql" "${MILL[@]}"
-    $W d1 execute acelab --remote --file "$BK/mill-packs-$TS.sql"
+    $W d1 execute acelab --remote --file "$BK/mill-packs-$TS.sql" 2>&1 | tee "$BK/mill-packs-$TS.log"
+    if grep -qiE "leftover buffer|error" "$BK/mill-packs-$TS.log"; then echo "STOP: content mill import did not finish (see $BK/mill-packs-$TS.log)"; exit 1; fi
   else echo "   skipped: no pack-ACE-*.json in $CM"; fi
 else echo "   skipped: content mill folder not found (set CONTENT_MILL_DIR)"; fi
 echo "== 5. build web app"; (cd .. && EXPO_PUBLIC_CHANNEL=production npx expo export --platform web --output-dir dist)

@@ -10,6 +10,9 @@ import { splitChunks } from './gen-exam-packs.mjs';
 
 const h = (s) => createHash('sha1').update(s).digest('hex').slice(0, 10);
 const q = (s) => (s == null ? 'NULL' : `'${String(s).replaceAll("'", "''")}'`);
+// Long lesson text goes in hex: wrangler's SQL splitter chokes on some raw content ("leftover buffer").
+const hx = (s) => `CAST(X'${Buffer.from(String(s), 'utf8').toString('hex')}' AS TEXT)`;
+const HCHUNK = 15000; // UTF-16 units per part: <=45 KB UTF-8, <=90 KB hex, under D1's 100 KB statement cap
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
 const BANNED = /MAT\s*-?\s*8002/i;
 const LEVELS = new Set(['highschool', 'college', 'university']);
@@ -52,10 +55,10 @@ export function toSql(classes) {
     const n = c.lessons.reduce((s, l) => s + l.items.length, 0);
     sql.push(`INSERT INTO class_meta (class_id, access, subject, family, level, tags, status, icon, item_count, created_by) VALUES (${q(c.id)}, ${q(c.access)}, ${q(c.subject)}, ${q(c.family)}, ${q(c.level)}, ${q(`${c.subject} ${c.family} ${c.level}`.toLowerCase())}, ${q(c.status)}, 'book', ${n}, 'packs') ON CONFLICT(class_id) DO UPDATE SET item_count = excluded.item_count, family = excluded.family;`);
     c.lessons.forEach((l, i) => {
-      const body = splitChunks(l.body); const items = l.items.length ? splitChunks(JSON.stringify(l.items)) : [];
-      sql.push(`INSERT INTO lessons (id, class_id, position, title, body_md, items_json) VALUES (${q(l.id)}, ${q(c.id)}, ${i + 1}, ${q(l.title)}, ${q(body[0] ?? '')}, ${items.length ? q(items[0]) : 'NULL'}) ON CONFLICT(id) DO UPDATE SET position = excluded.position, title = excluded.title, body_md = excluded.body_md, items_json = excluded.items_json;`);
-      for (const part of body.slice(1)) sql.push(`UPDATE lessons SET body_md = body_md || ${q(part)} WHERE id = ${q(l.id)};`);
-      for (const part of items.slice(1)) sql.push(`UPDATE lessons SET items_json = items_json || ${q(part)} WHERE id = ${q(l.id)};`);
+      const body = splitChunks(l.body, HCHUNK); const items = l.items.length ? splitChunks(JSON.stringify(l.items), HCHUNK) : [];
+      sql.push(`INSERT INTO lessons (id, class_id, position, title, body_md, items_json) VALUES (${q(l.id)}, ${q(c.id)}, ${i + 1}, ${q(l.title)}, ${hx(body[0] ?? '')}, ${items.length ? hx(items[0]) : 'NULL'}) ON CONFLICT(id) DO UPDATE SET position = excluded.position, title = excluded.title, body_md = excluded.body_md, items_json = excluded.items_json;`);
+      for (const part of body.slice(1)) sql.push(`UPDATE lessons SET body_md = body_md || ${hx(part)} WHERE id = ${q(l.id)};`);
+      for (const part of items.slice(1)) sql.push(`UPDATE lessons SET items_json = items_json || ${hx(part)} WHERE id = ${q(l.id)};`);
     });
   });
   return sql.join('\n');
