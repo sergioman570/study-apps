@@ -73,3 +73,14 @@ test('owner contact cards: name, full email, classes, tickets; admin sees masked
   assert.equal((await call('POST', `/v1/admin/accounts/${c.id}/action`, { token: o.token, body: { action: 'note', note: 'Grizz test acct' } })).status, 200);
   assert.equal((await call('GET', `/v1/admin/accounts/${c.id}`, { token: o.token })).body.account.note, 'Grizz test acct');
 });
+
+test('owner recovery: move an account to a new sign-in email; members get 403 on every people route', async () => {
+  const o = await signIn(OWNER); const a = await signIn(L1);
+  const id = (await call('GET', '/v1/admin/accounts', { token: o.token })).body.accounts.find((x) => x.email === L1).id;
+  for (const [m, path] of [['GET', '/v1/admin/accounts'], ['GET', `/v1/admin/accounts/${id}`], ['GET', '/v1/admin/tickets']]) assert.equal((await call(m, path, { token: a.token })).status, 403, path);
+  assert.equal((await call('POST', `/v1/admin/accounts/${id}/action`, { token: o.token, body: { action: 'email', email: OWNER } })).status, 409);
+  assert.equal((await call('POST', `/v1/admin/accounts/${id}/action`, { token: o.token, body: { action: 'email', email: 'new.one@example.test' } })).status, 200);
+  assert.equal((await call('GET', '/v1/me', { token: a.token })).status, 401);
+  const n = await signIn('new.one@example.test');
+  assert.equal((await call('GET', '/v1/me', { token: n.token })).body.account.id, id);
+});

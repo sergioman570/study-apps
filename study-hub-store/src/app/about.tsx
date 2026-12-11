@@ -25,7 +25,7 @@ export default function AboutScreen() {
       <Card style={{ gap: 10 }}>
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
           <IconTile icon="business" tone="indigo" size={44} />
-          <ThemedText type="small" style={{ flex: 1 }}>{COMPANY.name} is a small {COMPANY.city} software studio. We build Ace Lab so studying feels less like a chore: real practice, your own classes, and your plan in one place.</ThemedText>
+          <ThemedText type="small" style={{ flex: 1 }}>{COMPANY.name} is an {COMPANY.city}-based software studio. We build Ace Lab so studying feels less like a chore: real practice, your own classes, and your plan in one place.</ThemedText>
         </View>
         <Pressable testID="about-support" onPress={() => router.push('/support')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <IconTile icon="chatbubbles" tone="teal" size={30} />

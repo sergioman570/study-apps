@@ -448,6 +448,16 @@ async function adminAccountAction(req, env, me, id, now) {
     if (at) await env.DB.prepare('DELETE FROM sessions WHERE account_id = ?').bind(id).run();
     return { ok: true, suspended: !!at };
   }
+  if (b.action === 'email') {
+    // Recovery: there are no passwords, so the owner can move an account to a new sign-in email.
+    if (target.role === 'owner') throw new HttpError(409, 'owner-is-fixed');
+    const email = normalizeEmail(b.email);
+    if (!email) throw new HttpError(400, 'bad-email');
+    if (await env.DB.prepare('SELECT 1 FROM accounts WHERE email = ? AND id != ?').bind(email, id).first()) throw new HttpError(409, 'email-taken');
+    await env.DB.prepare('UPDATE accounts SET email = ? WHERE id = ?').bind(email, id).run();
+    await env.DB.prepare('DELETE FROM sessions WHERE account_id = ?').bind(id).run();
+    return { ok: true };
+  }
   if (b.action === 'note') {
     await env.DB.prepare(`INSERT INTO account_flags (account_id, note, updated_at) VALUES (?, ?, ?)
       ON CONFLICT(account_id) DO UPDATE SET note = excluded.note, updated_at = excluded.updated_at`).bind(id, clip(b.note, 2000), now).run();

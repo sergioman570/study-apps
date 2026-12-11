@@ -8,5 +8,5 @@ export const VERSION_INFO = info as VersionInfo;
 export const CURRENT = VERSION_INFO.current;
 export const TIP_URL = 'https://ko-fi.com/theopsdesk' as const;
 
-// Company contact. Left empty until Sam confirms the public email + website; empty rows are hidden.
-export const COMPANY = { name: 'The Ops Desk', city: 'Ottawa', email: '', site: '' };
+// Company contact (Sam, Dec 11): website only; contact goes through in-app Support. Empty rows are hidden.
+export const COMPANY = { name: 'The Ops Desk', city: 'Ottawa', email: '', site: 'https://theopsdesk.ca' };

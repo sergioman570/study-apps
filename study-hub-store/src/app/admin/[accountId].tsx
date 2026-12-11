@@ -18,6 +18,7 @@ export default function PersonScreen() {
   const { token, account: me } = useAccount();
   const [d, setD] = useState<Detail | null>(null);
   const [note, setNote] = useState('');
+  const [newEmail, setNewEmail] = useState('');
   const [msg, setMsg] = useState('');
   const [replies, setReplies] = useState<Record<string, string>>({});
 
@@ -71,7 +72,14 @@ export default function PersonScreen() {
               : <Button testID="perm-suspend" kind="ghost" icon="pause-circle" title="Pause account (signs them out)" onPress={() => run(() => api.adminAction(token!, a.id, 'suspend'), 'Account paused.')} />}
           </>
         ) : <ThemedText type="small" themeColor="textSecondary">Only the owner can change roles or pause accounts.</ThemedText>}
-        {!isOwnerCard ? <Button testID="perm-signout" kind="ghost" icon="log-out" title="Sign out all devices" onPress={() => run(() => api.adminAction(token!, a.id, 'signout'), 'Signed out everywhere.')} /> : null}
+        {!isOwnerCard ? <Button testID="perm-signout" kind="ghost" icon="log-out" title="Sign out all devices" onPress={() => run(() => api.adminAction(token!, a.id, 'signout'), 'Signed out everywhere. They sign back in with a fresh email code.')} /> : null}
+        {owner && !isOwnerCard ? (
+          <>
+            <ThemedText type="small" themeColor="textSecondary" style={{ marginTop: 6 }}>Lost access to their email? Move the account to a new sign-in email (no passwords in Ace Lab; they get a code there).</ThemedText>
+            <Field testID="perm-email" value={newEmail} onChangeText={setNewEmail} placeholder="new email" autoCapitalize="none" keyboardType="email-address" />
+            <Button testID="perm-email-save" kind="secondary" icon="mail" title="Change sign-in email" disabled={!newEmail.includes('@')} onPress={() => run(() => api.adminAction(token!, a.id, 'email', undefined, newEmail.trim()), 'Sign-in email changed. They were signed out.')} />
+          </>
+        ) : null}
         <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 12 }}>Admins can manage accounts and tickets. Nobody can see anyone’s saves, progress, grades or planner.</ThemedText>
       </Card>
       {msg ? <ThemedText testID="person-msg" type="small" themeColor="textSecondary" style={{ textAlign: 'center' }}>{msg}</ThemedText> : null}

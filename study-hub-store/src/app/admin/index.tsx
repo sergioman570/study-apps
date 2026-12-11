@@ -73,7 +73,6 @@ export default function AdminScreen() {
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <ThemedText type="smallBold">{r.name || 'No name yet'}</ThemedText>
-                  <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>{r.email}</ThemedText>
                   <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 12 }}>Joined {ago(r.createdAt)} · active {ago(r.lastSeenAt)} · {r.classCount} classes</ThemedText>
                 </View>
                 <View style={{ alignItems: 'flex-end', gap: 4 }}>
