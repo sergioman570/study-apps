@@ -47,7 +47,7 @@ export default function SettingsScreen() {
         {msg ? <ThemedText type="small" themeColor="textSecondary">{msg}</ThemedText> : null}
       </Card>
       <SectionTitle>About</SectionTitle>
-      <RowLink href="/credits" title="Credits and sources" />
+      <RowLink href="/credits" icon="document-text" tone="slate" title="Credits and sources" />
       {PRIVACY_URL ? <ExternalLink href={PRIVACY_URL}><ThemedText type="linkPrimary">Privacy policy</ThemedText></ExternalLink> : null}
       <ThemedText type="small" themeColor="textSecondary">Made by The Ops Desk, Ottawa. Your progress is stored on this device, and in your account when you sign in.</ThemedText>
       <SectionTitle>Data</SectionTitle>

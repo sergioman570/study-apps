@@ -110,7 +110,7 @@ export default function LessonScreen() {
             <>
               <SectionTitle>Your path</SectionTitle>
               {meta.links.map((l, n) => (
-                <RowLink key={l.id} testID={`path-${n}`} href={`/lesson/${l.id}` as Href} kicker={`Step ${n + 1}`} title={l.title} subtitle={l.note} icon={n === 0 ? 'flag' : 'chevron-forward-circle'} />
+                <RowLink key={l.id} testID={`path-${n}`} href={`/lesson/${l.id}` as Href} kicker={`Step ${n + 1}`} title={l.title} subtitle={l.note} icon={n === 0 ? 'flag' : 'chevron-forward-circle'} tone={n === 0 ? 'green' : 'indigo'} />
               ))}
             </>
           ) : null}
