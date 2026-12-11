@@ -1,5 +1,5 @@
 import { Stack, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
@@ -8,7 +8,10 @@ import { Badge, Bar, Button, Card, Chip, Empty, IconTile, Loading, Screen, Secti
 import { useTheme } from '@/hooks/use-theme';
 import { api, ApiError, messageFor, type ClassInfo, type LessonRow } from '@/lib/api';
 import { useAccount } from '@/state/account';
+import { ClassArt } from '@/components/class-art';
 import { refreshClasses, toneFor, codeOf, useClasses } from '@/state/classes';
+import { countdown, courseGrade, fmtDay, fmtTime, usePlanner } from '@/state/planner';
+import { groupLessons, type SectionKey } from '@/state/sections';
 
 export default function ClassScreen() {
   const c = useTheme();
@@ -20,6 +23,10 @@ export default function ClassScreen() {
   const [state, setState] = useState<'loading' | 'ok' | 'not-enrolled' | 'error'>('loading');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const { items: plan } = usePlanner();
+  const [now] = useState(() => Date.now());
+  const [open, setOpen] = useState<Partial<Record<SectionKey, boolean>>>({});
+  const groups = useMemo(() => groupLessons(data?.lessons ?? []), [data]);
 
   const load = useCallback(async () => {
     if (!token || !classId) return;
@@ -61,19 +68,21 @@ export default function ClassScreen() {
     <Screen>
       <Stack.Screen options={{ title: info?.subject || '' }} />
       {info ? (
+        <ClassArt code={codeOf(info)} icon={info.icon || 'book'} tone={toneFor(info)}>
         <View style={styles.head}>
-          <IconTile icon={(info.icon || 'book') as never} tone={toneFor(info)} size={64} />
-          <View style={{ flex: 1, gap: 4 }}>
-            {codeOf(info) ? <ThemedText type="smallBold" testID="class-code" style={{ fontSize: 13, letterSpacing: 1.6, color: c.accent2 }}>{codeOf(info)}</ThemedText> : null}
-            <ThemedText type="subtitle" style={{ fontSize: 22, lineHeight: 28 }} testID="class-title">{info.title}</ThemedText>
-            {info.summary ? <ThemedText type="small" themeColor="textSecondary">{info.summary}</ThemedText> : null}
-            <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-              {info.status === 'DRAFT' ? <Badge text="DRAFT · NOT QA-CLEARED" /> : null}
-              {info.visibility === 'private' ? <Badge tone="accent" text={info.access === 'personal' && !info.mine ? 'PRIVATE' : 'ONLY YOU'} /> : null}
-              {info.access === 'code' ? <Badge tone="accent" text="JOIN-CODE CLASS" /> : null}
+            <IconTile icon={(info.icon || 'book') as never} tone={toneFor(info)} size={64} />
+            <View style={{ flex: 1, gap: 4 }}>
+              {codeOf(info) ? <ThemedText type="smallBold" testID="class-code" style={{ fontSize: 13, letterSpacing: 1.6, color: c.accent2 }}>{codeOf(info)}</ThemedText> : null}
+              <ThemedText type="subtitle" style={{ fontSize: 22, lineHeight: 28 }} testID="class-title">{info.title}</ThemedText>
+              {info.summary ? <ThemedText type="small" themeColor="textSecondary">{info.summary}</ThemedText> : null}
+              <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                {info.status === 'DRAFT' ? <Badge text="DRAFT · NOT QA-CLEARED" /> : null}
+                {info.visibility === 'private' ? <Badge tone="accent" text={info.access === 'personal' && !info.mine ? 'PRIVATE' : 'ONLY YOU'} /> : null}
+                {info.access === 'code' ? <Badge tone="accent" text="JOIN-CODE CLASS" /> : null}
+              </View>
             </View>
           </View>
-        </View>
+        </ClassArt>
       ) : null}
 
       {state === 'loading' ? <Loading /> : state === 'error' ? (
@@ -95,6 +104,38 @@ export default function ClassScreen() {
               <Button testID="continue" icon="play" title={done ? 'Continue' : 'Start'} onPress={() => router.push(`/lesson/${(data.lessons.find((l) => !l.done) ?? data.lessons[0]).id}`)} />
             ) : null}
           </Card>
+
+          {(() => {
+            const code = codeOf(data.class);
+            const mine = code ? (plan ?? []).filter((p) => p.course === code && p.kind !== 'class') : [];
+            if (!code || !mine.length) return null;
+            const g = courseGrade(mine, code);
+            const graded = mine.filter((p) => p.score !== null && p.outOf).sort((a, b) => b.at - a.at);
+            const next = mine.filter((p) => !p.done && (p.endAt ?? p.at) >= now).sort((a, b) => a.at - b.at).slice(0, 4);
+            return (
+              <Card>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <ThemedText type="smallBold">Your marks in {code}</ThemedText>
+                  {g ? <ThemedText testID="class-grade" type="subtitle" style={{ fontSize: 22, color: g.pct >= 0.7 ? c.success : g.pct >= 0.5 ? c.warn : c.danger }}>{Math.round(g.pct * 100)}%</ThemedText> : null}
+                </View>
+                {g ? <ThemedText type="small" themeColor="textSecondary">{g.graded} graded{g.counted ? ` · ${Math.round(g.counted * 10) / 10}% of the course counted so far` : ''}</ThemedText> : null}
+                {graded.slice(0, 3).map((p) => (
+                  <View key={p.id} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                    <ThemedText type="small" numberOfLines={1} style={{ flex: 1 }}>{p.title}</ThemedText>
+                    <ThemedText type="smallBold" style={{ color: c.accent2 }}>{Math.round((p.score! / p.outOf!) * 100)}%</ThemedText>
+                  </View>
+                ))}
+                {next.length ? <ThemedText type="smallBold" style={{ marginTop: 6 }}>Coming up</ThemedText> : null}
+                {next.map((p) => (
+                  <View key={p.id} testID={`class-due-${p.id}`} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                    <ThemedText type="small" numberOfLines={1} style={{ flex: 1, color: p.kind === 'exam' ? c.danger : undefined }}>{p.kind === 'exam' ? '⏰ ' : ''}{p.title}</ThemedText>
+                    <ThemedText type="small" themeColor="textSecondary">{fmtDay(p.at)} {fmtTime(p.at)} · {countdown(p.at, now)}</ThemedText>
+                  </View>
+                ))}
+                <Button kind="ghost" icon="calendar" title="Open Plan" onPress={() => router.push('/plan')} />
+              </Card>
+            );
+          })()}
 
           {data.class.mine ? (
             <Button testID="add-lesson" kind="secondary" icon="add-circle" title="Add a lesson, cards or questions" onPress={() => router.push(`/classes/${classId}/add`)} />
@@ -120,19 +161,36 @@ export default function ClassScreen() {
 
           <SectionTitle>Lessons</SectionTitle>
           {data.lessons.length === 0 ? <Empty icon="document-text" title="No lessons yet" sub={data.class.mine ? 'Add your first lesson above.' : undefined} /> : null}
-          {data.lessons.map((l, i) => (
-            <Pressable key={l.id} testID={`lesson-${l.id}`} accessibilityRole="link" onPress={() => router.push(`/lesson/${l.id}`)}
-              style={({ pressed }) => [styles.lesson, { backgroundColor: c.backgroundElement, borderColor: l.done ? c.success + '66' : c.border }, pressed && { opacity: 0.75 }]}>
-              <View style={[styles.num, { backgroundColor: l.done ? c.success : c.accentSoft }]}>
-                {l.done ? <Ionicons name="checkmark" size={18} color="#04140d" /> : <ThemedText type="smallBold" style={{ color: c.accent2 }}>{i + 1}</ThemedText>}
+          {groups.map((g, gi) => {
+            const isOpen = open[g.key] ?? (groups.length <= 2 || gi < 2);
+            const gDone = g.lessons.filter((l) => l.done).length;
+            return (
+              <View key={g.key} style={{ gap: 8 }}>
+                <Pressable testID={`section-${g.key}`} accessibilityRole="button" accessibilityState={{ expanded: isOpen }} onPress={() => setOpen((o) => ({ ...o, [g.key]: !isOpen }))}
+                  style={[styles.section, { backgroundColor: c.backgroundElement, borderColor: c.border }]}>
+                  <Ionicons name={g.icon as never} size={20} color={c.accent2} />
+                  <View style={{ flex: 1 }}>
+                    <ThemedText type="smallBold">{g.title}</ThemedText>
+                    <ThemedText type="small" themeColor="textSecondary">{g.lessons.length} lesson{g.lessons.length === 1 ? '' : 's'} · {gDone} done</ThemedText>
+                  </View>
+                  <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={18} color={c.textSecondary} />
+                </Pressable>
+                {isOpen ? g.lessons.map((l, i) => (
+                  <Pressable key={l.id} testID={`lesson-${l.id}`} accessibilityRole="link" onPress={() => router.push(`/lesson/${l.id}`)}
+                    style={({ pressed }) => [styles.lesson, { backgroundColor: c.backgroundElement, borderColor: l.done ? c.success + '66' : c.border }, pressed && { opacity: 0.75 }]}>
+                    <View style={[styles.num, { backgroundColor: l.done ? c.success : c.accentSoft }]}>
+                      {l.done ? <Ionicons name="checkmark" size={18} color="#04140d" /> : <ThemedText type="smallBold" style={{ color: c.accent2 }}>{i + 1}</ThemedText>}
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <ThemedText type="smallBold" numberOfLines={2}>{l.title}</ThemedText>
+                      {l.itemCount ? <ThemedText type="small" themeColor="textSecondary">{l.itemCount} questions & cards</ThemedText> : null}
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={c.textSecondary} />
+                  </Pressable>
+                )) : null}
               </View>
-              <View style={{ flex: 1 }}>
-                <ThemedText type="smallBold" numberOfLines={2}>{l.title}</ThemedText>
-                {l.itemCount ? <ThemedText type="small" themeColor="textSecondary">{l.itemCount} questions & cards</ThemedText> : null}
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={c.textSecondary} />
-            </Pressable>
-          ))}
+            );
+          })}
           {data.class.access !== 'personal' || !data.class.mine ? (
             <Button testID="leave" kind="ghost" title="Remove from my classes" onPress={leave} disabled={busy} />
           ) : null}
@@ -146,5 +204,6 @@ export default function ClassScreen() {
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', gap: 14, alignItems: 'center', paddingVertical: 4 },
   lesson: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 16, padding: 12, minHeight: 60 },
+  section: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 16, padding: 14, marginTop: 4 },
   num: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
 });

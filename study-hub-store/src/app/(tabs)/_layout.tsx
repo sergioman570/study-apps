@@ -9,6 +9,9 @@ const icon = (on: keyof typeof Ionicons.glyphMap, off: keyof typeof Ionicons.gly
     return <Ionicons name={focused ? on : off} size={24} color={color as string} />;
   };
 
+// Home sits in the middle of the bar but is still where the app opens.
+export const unstable_settings = { initialRouteName: 'index' };
+
 export default function TabsLayout() {
   const c = useTheme();
   return (
@@ -24,9 +27,9 @@ export default function TabsLayout() {
         tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
         sceneStyle: { backgroundColor: c.background },
       }}>
-      <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('home', 'home-outline'), tabBarButtonTestID: 'tab-home' }} />
       <Tabs.Screen name="classes" options={{ title: 'Classes', tabBarIcon: icon('library', 'library-outline'), tabBarButtonTestID: 'tab-classes' }} />
       <Tabs.Screen name="plan" options={{ title: 'Plan', tabBarIcon: icon('calendar', 'calendar-outline'), tabBarButtonTestID: 'tab-plan' }} />
+      <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('home', 'home-outline'), tabBarButtonTestID: 'tab-home' }} />
       <Tabs.Screen name="progress" options={{ title: 'Progress', tabBarIcon: icon('stats-chart', 'stats-chart-outline'), tabBarButtonTestID: 'tab-progress' }} />
       <Tabs.Screen name="more" options={{ title: 'More', tabBarIcon: icon('grid', 'grid-outline'), tabBarButtonTestID: 'tab-more' }} />
     </Tabs>

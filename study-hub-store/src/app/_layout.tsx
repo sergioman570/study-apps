@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { UpdateBanner } from '@/components/update-banner';
 import { Colors } from '@/constants/theme';
 import { AccountProvider } from '@/state/account';
 import { StoreProvider, useStore } from '@/state/store';
@@ -30,6 +31,7 @@ function Nav() {
         <Stack.Screen name="pack/[packId]/[topicId]/practice" options={{ title: 'Practice' }} />
         <Stack.Screen name="pack/[packId]/tools/[tool]" options={{ title: '' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+        <Stack.Screen name="about" options={{ title: 'About' }} />
         <Stack.Screen name="credits" options={{ title: 'Credits' }} />
         <Stack.Screen name="account" options={{ title: 'Account' }} />
         <Stack.Screen name="profile" options={{ title: 'School & program' }} />
@@ -39,10 +41,13 @@ function Nav() {
         <Stack.Screen name="classes/browse" options={{ title: 'Browse classes' }} />
         <Stack.Screen name="classes/[classId]/add" options={{ title: 'Add a lesson' }} />
         <Stack.Screen name="lesson/[lessonId]" options={{ title: '' }} />
-        <Stack.Screen name="admin" options={{ title: 'Accounts' }} />
+        <Stack.Screen name="admin/index" options={{ title: 'People & tickets' }} />
+        <Stack.Screen name="admin/[accountId]" options={{ title: '' }} />
+        <Stack.Screen name="support" options={{ title: 'Support' }} />
         <Stack.Screen name="planner/edit" options={{ title: "" }} />
         <Stack.Screen name="archive" options={{ title: 'Study Hub archive' }} />
       </Stack>
+      <UpdateBanner />
     </ThemeProvider>
   );
 }

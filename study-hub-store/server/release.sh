@@ -41,6 +41,15 @@ if [ -n "$EP" ] && [ -d "$EP" ]; then
     $W d1 execute acelab --remote --file "$BK/exam-packs-$TS.sql"
   else echo "   skipped: no pack-ACE-*.json in $EP"; fi
 else echo "   skipped: exam packs folder not found (set EXAM_PACKS_DIR)"; fi
+echo "== 4d. Grinch content mill packs (DRAFT: owner/admins only until QA marks them CLEARED)"
+CM="${CONTENT_MILL_DIR:-$(find "$HOME/Library/CloudStorage" -maxdepth 8 -type d -iname 'ACE LAB CONTENT MILL' 2>/dev/null | head -1)}"
+if [ -n "$CM" ] && [ -d "$CM" ]; then
+  MILL=(); while IFS= read -r f; do MILL+=("$f"); done < <(find "$CM" -type f -name 'pack-ACE-*.json' ! -name 'pack-ACE-CST*' | sort)
+  if [ ${#MILL[@]} -gt 0 ]; then
+    node gen-packs.mjs --out "$BK/mill-packs-$TS.sql" "${MILL[@]}"
+    $W d1 execute acelab --remote --file "$BK/mill-packs-$TS.sql"
+  else echo "   skipped: no pack-ACE-*.json in $CM"; fi
+else echo "   skipped: content mill folder not found (set CONTENT_MILL_DIR)"; fi
 echo "== 5. build web app"; (cd .. && EXPO_PUBLIC_CHANNEL=production npx expo export --platform web --output-dir dist)
 echo "== 6. deploy"; $W deploy
 node survival.mjs snapshot "$BK/after-$TS.json"

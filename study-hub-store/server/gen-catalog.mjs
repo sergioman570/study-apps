@@ -138,11 +138,11 @@ for (const f of gameFiles.filter((f) => /^checked_game_/.test(f) && !/terminal_d
 
 // code-joined CST practice banks (for classmates)
 const BANKS = [
-  ['CST8182', 'Networking Fundamentals · practice bank', 'networking', 'git-network'],
-  ['CST8202', 'Windows Desktop Support · practice bank', 'windows', 'logo-windows'],
-  ['CST8207', 'GNU/Linux System Support · practice bank', 'linux', 'terminal'],
-  ['DSN2003', 'AI Creativity, Impact & Ethics · practice bank', 'design ai', 'sparkles'],
-  ['ENL1004', 'Professional Communication · practice bank', 'english writing', 'create'],
+  ['CST8182', 'Networking Fundamentals', 'networking', 'git-network'],
+  ['CST8202', 'Windows Desktop Support', 'windows', 'logo-windows'],
+  ['CST8207', 'GNU/Linux System Support', 'linux', 'terminal'],
+  ['DSN2003', 'AI Creativity, Impact & Ethics', 'design ai', 'sparkles'],
+  ['ENL1004', 'Professional Communication Essentials', 'english writing', 'create'],
 ];
 for (const [code, title, tags, icon] of BANKS) {
   const c = cls({ id: `bank-${code.toLowerCase()}`, title, summary: 'Practice questions, flashcards and fixes from Study Hub. Join with a class code.', subject: code, family: 'Computer Science & IT', level: 'college', tags: `${tags} ${code.toLowerCase()} cst`, icon, status: 'CLEARED', access: 'code' });

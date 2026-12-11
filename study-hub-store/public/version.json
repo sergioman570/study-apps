@@ -1,0 +1,13 @@
+{
+  "current": "2026.12.11",
+  "releases": [
+    { "id": "2026.12.11", "version": "1.0.0", "label": "Dec 11, 2026", "title": "Cleaner classes",
+      "items": ["One class per course: shared practice now lives inside your class", "Class pages show your marks, what’s coming up, and tidy sections", "Home sits in the middle of the menu bar", "About page with version history", "Update banner: tap it to see what’s new and refresh"] },
+    { "id": "2026.12.10c", "version": "1.0.0", "label": "Dec 10, 2026", "title": "Final exam prep",
+      "items": ["Exam prep packs with real, help and mock quizzes", "Time trials, hints and “why it’s wrong” help", "Lessons saved for offline study", "Code blocks and tables in lessons"] },
+    { "id": "2026.12.10b", "version": "1.0.0", "label": "Dec 10, 2026", "title": "Plan tab",
+      "items": ["Planner with grades, schedule and calendar", "Your courses with code and name"] },
+    { "id": "2026.12.10a", "version": "1.0.0", "label": "Dec 10, 2026", "title": "Ace Lab launches",
+      "items": ["Sign in with an email code", "Classes, lessons and practice for every subject", "Progress saved to your account on every device"] }
+  ]
+}

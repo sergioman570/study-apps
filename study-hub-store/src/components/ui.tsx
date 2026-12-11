@@ -20,7 +20,7 @@ const glow = (color: string, radius = 18, opacity = 0.55): ViewStyle =>
 export function Screen({ children, scroll = true, edges = ['bottom', 'left', 'right'] }: { children: ReactNode; scroll?: boolean; edges?: ('top' | 'bottom' | 'left' | 'right')[] }) {
   const inner = <View style={styles.inner}>{children}</View>;
   return (
-    <View style={{ flex: 1, backgroundColor: Backdrop[1] }}>
+    <View style={{ flex: 1, backgroundColor: Backdrop[1], overflow: 'hidden' }}>
       <LinearGradient colors={Backdrop} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
       <View pointerEvents="none" style={styles.orb} />
       <SafeAreaView edges={edges} style={{ flex: 1 }}>

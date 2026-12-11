@@ -27,7 +27,7 @@ function corsFor(req, env) {
   return {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Headers': 'Authorization, Content-Type',
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
     Vary: 'Origin',
   };
 }
@@ -140,9 +140,10 @@ async function auth(req, env, now) {
   const m = /^Bearer ([0-9a-f]{64})$/.exec(h);
   if (!m) throw new HttpError(401, 'signed-out');
   const row = await env.DB.prepare(
-    'SELECT a.id, a.email, a.role, s.expires_at, s.token_hash FROM sessions s JOIN accounts a ON a.id = s.account_id WHERE s.token_hash = ?',
+    'SELECT a.id, a.email, a.role, s.expires_at, s.token_hash, f.suspended_at FROM sessions s JOIN accounts a ON a.id = s.account_id LEFT JOIN account_flags f ON f.account_id = a.id WHERE s.token_hash = ?',
   ).bind(await sha256Hex(m[1])).first();
   if (!row || now > row.expires_at) throw new HttpError(401, 'signed-out');
+  if (row.suspended_at && row.role !== 'owner') throw new HttpError(403, 'suspended');
   return row;
 }
 
@@ -397,9 +398,105 @@ async function putSave(req, env, me, now) {
 
 async function adminAccounts(env, me) {
   if (me.role !== 'owner' && me.role !== 'admin') throw new HttpError(403, 'not-admin');
-  // Deliberately no saves, completions, enrollments or lesson data here.
-  const { results } = await env.DB.prepare('SELECT id, email, role, created_at FROM accounts ORDER BY created_at').all();
-  return { accounts: results.map((a) => ({ id: a.id, email: maskEmail(a.email), role: a.role, createdAt: a.created_at })) };
+  // Manager view: who, role, when they joined, when they last signed in, open tickets.
+  // Deliberately no saves, completions, enrollments, grades, planner or lesson data here.
+  // Admins see masked emails; only the owner sees full emails (to reach people about tickets).
+  const { results } = await env.DB.prepare(`SELECT a.id, a.email, a.role, a.created_at, p.display_name, p.school, p.program, f.suspended_at,
+      (SELECT MAX(created_at) FROM sessions s WHERE s.account_id = a.id) AS last_seen,
+      (SELECT COUNT(*) FROM enrollments e WHERE e.account_id = a.id) AS classes,
+      (SELECT COUNT(*) FROM tickets t WHERE t.account_id = a.id AND t.status != 'done') AS open_tickets
+    FROM accounts a LEFT JOIN profiles p ON p.account_id = a.id LEFT JOIN account_flags f ON f.account_id = a.id ORDER BY a.created_at DESC`).all();
+  return { accounts: results.map((a) => cardOut(a, me)) };
+}
+
+const cardOut = (a, me) => ({ id: a.id, name: a.display_name || '', email: me.role === 'owner' ? a.email : maskEmail(a.email), role: a.role, school: a.school || '', program: a.program || '', createdAt: a.created_at, lastSeenAt: a.last_seen ?? null, classCount: a.classes ?? 0, openTickets: a.open_tickets ?? 0, suspended: !!a.suspended_at });
+
+/** One account's contact card: profile, class names, tickets, staff note. Never saves, progress, grades or planner. */
+async function adminAccountDetail(env, me, id) {
+  if (me.role !== 'owner' && me.role !== 'admin') throw new HttpError(403, 'not-admin');
+  const a = await env.DB.prepare(`SELECT a.id, a.email, a.role, a.created_at, p.display_name, p.school, p.program, f.suspended_at, f.note,
+      (SELECT MAX(created_at) FROM sessions s WHERE s.account_id = a.id) AS last_seen,
+      (SELECT COUNT(*) FROM sessions s WHERE s.account_id = a.id AND s.expires_at > ?) AS devices,
+      (SELECT COUNT(*) FROM enrollments e WHERE e.account_id = a.id) AS classes,
+      (SELECT COUNT(*) FROM tickets t WHERE t.account_id = a.id AND t.status != 'done') AS open_tickets
+    FROM accounts a LEFT JOIN profiles p ON p.account_id = a.id LEFT JOIN account_flags f ON f.account_id = a.id WHERE a.id = ?`).bind(Date.now(), id).first();
+  if (!a) throw new HttpError(404, 'no-account');
+  const { results: cls } = await env.DB.prepare(`SELECT c.id, c.title, m.subject, m.access FROM enrollments e JOIN classes c ON c.id = e.class_id LEFT JOIN class_meta m ON m.class_id = c.id WHERE e.account_id = ? ORDER BY e.created_at`).bind(id).all();
+  const { results: tk } = await env.DB.prepare('SELECT * FROM tickets WHERE account_id = ? ORDER BY created_at DESC LIMIT 50').bind(id).all();
+  return { account: { ...cardOut(a, me), devices: a.devices ?? 0, note: me.role === 'owner' ? a.note ?? '' : undefined },
+    classes: cls.map((c) => ({ id: c.id, title: c.title, code: /^[A-Z]{3}\d{4}$/.test(c.subject ?? '') ? c.subject : '', personal: c.access === 'personal' })),
+    tickets: tk.map((t) => ticketOut(t)) };
+}
+
+/** Owner: suspend / restore an account, keep a staff note, or sign it out everywhere. */
+async function adminAccountAction(req, env, me, id, now) {
+  const b = (await body(req)) ?? {};
+  const target = await env.DB.prepare('SELECT id, role FROM accounts WHERE id = ?').bind(id).first();
+  if (!target) throw new HttpError(404, 'no-account');
+  if (b.action === 'signout') {
+    if (me.role !== 'owner' && me.role !== 'admin') throw new HttpError(403, 'not-admin');
+    if (target.role === 'owner' && me.id !== target.id) throw new HttpError(409, 'owner-is-fixed');
+    await env.DB.prepare('DELETE FROM sessions WHERE account_id = ?').bind(id).run();
+    return { ok: true };
+  }
+  if (me.role !== 'owner') throw new HttpError(403, 'owner-only');
+  if (b.action === 'suspend' || b.action === 'restore') {
+    if (target.role === 'owner') throw new HttpError(409, 'owner-is-fixed');
+    const at = b.action === 'suspend' ? now : null;
+    await env.DB.prepare(`INSERT INTO account_flags (account_id, suspended_at, suspended_by, updated_at) VALUES (?, ?, ?, ?)
+      ON CONFLICT(account_id) DO UPDATE SET suspended_at = excluded.suspended_at, suspended_by = excluded.suspended_by, updated_at = excluded.updated_at`).bind(id, at, me.id, now).run();
+    if (at) await env.DB.prepare('DELETE FROM sessions WHERE account_id = ?').bind(id).run();
+    return { ok: true, suspended: !!at };
+  }
+  if (b.action === 'note') {
+    await env.DB.prepare(`INSERT INTO account_flags (account_id, note, updated_at) VALUES (?, ?, ?)
+      ON CONFLICT(account_id) DO UPDATE SET note = excluded.note, updated_at = excluded.updated_at`).bind(id, clip(b.note, 2000), now).run();
+    return { ok: true };
+  }
+  throw new HttpError(400, 'bad-action');
+}
+
+// ---------- support tickets ----------
+const TICKET_KINDS = new Set(['idea', 'bug', 'complaint', 'question', 'other']);
+const STATUSES = new Set(['open', 'in_progress', 'done']);
+const ticketOut = (t, withWho) => ({ id: t.id, kind: t.kind, title: t.title, details: t.details, replyOk: !!t.reply_ok, status: t.status, reply: t.staff_note, appVersion: t.app_version, platform: t.platform, createdAt: t.created_at, updatedAt: t.updated_at, ...(withWho ? { accountId: t.account_id, email: t.email } : {}) });
+
+async function createTicket(req, env, me, now) {
+  const b = (await body(req)) ?? {};
+  if (b.website) throw new HttpError(400, 'bad-ticket'); // honeypot: people never fill this hidden field
+  const kind = TICKET_KINDS.has(b.kind) ? b.kind : null;
+  const title = clip(b.title, 120); const details = clip(b.details, 4000);
+  if (!kind || title.length < 3 || details.length < 1) throw new HttpError(400, 'bad-ticket');
+  const recent = await env.DB.prepare('SELECT SUM(created_at > ?) AS hour, COUNT(*) AS day FROM tickets WHERE account_id = ? AND created_at > ?').bind(now - 3600e3, me.id, now - 864e5).first();
+  if ((recent?.hour ?? 0) >= 5 || (recent?.day ?? 0) >= 20) throw new HttpError(429, 'too-many-tickets');
+  const id = newId('tkt');
+  await env.DB.prepare('INSERT INTO tickets (id, account_id, kind, title, details, reply_ok, app_version, platform, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(id, me.id, kind, title, details, b.replyOk === false ? 0 : 1, clip(b.appVersion, 40), clip(b.platform, 20), now, now).run();
+  return { ticket: ticketOut(await env.DB.prepare('SELECT * FROM tickets WHERE id = ?').bind(id).first()) };
+}
+
+async function myTickets(env, me) {
+  const { results } = await env.DB.prepare('SELECT * FROM tickets WHERE account_id = ? ORDER BY created_at DESC LIMIT 100').bind(me.id).all();
+  return { tickets: results.map((t) => ticketOut(t)) };
+}
+
+async function adminTickets(env, me, status) {
+  if (me.role !== 'owner' && me.role !== 'admin') throw new HttpError(403, 'not-admin');
+  const where = STATUSES.has(status) ? 'WHERE t.status = ?' : '';
+  const st = env.DB.prepare(`SELECT t.*, a.email FROM tickets t JOIN accounts a ON a.id = t.account_id ${where} ORDER BY (t.status = 'done'), t.created_at DESC LIMIT 500`);
+  const { results } = await (where ? st.bind(status) : st).all();
+  return { tickets: results.map((t) => ticketOut({ ...t, email: me.role === 'owner' ? t.email : maskEmail(t.email) }, true)) };
+}
+
+async function adminTicketUpdate(req, env, me, id, now) {
+  if (me.role !== 'owner' && me.role !== 'admin') throw new HttpError(403, 'not-admin');
+  const b = (await body(req)) ?? {};
+  const t = await env.DB.prepare('SELECT * FROM tickets WHERE id = ?').bind(id).first();
+  if (!t) throw new HttpError(404, 'no-ticket');
+  const status = STATUSES.has(b.status) ? b.status : t.status;
+  const note = typeof b.reply === 'string' ? clip(b.reply, 2000) : t.staff_note;
+  await env.DB.prepare('UPDATE tickets SET status = ?, staff_note = ?, handled_by = ?, updated_at = ? WHERE id = ?').bind(status, note, me.id, now, id).run();
+  return { ok: true, id, status, reply: note };
 }
 
 async function adminGrant(req, env, me, now) {
@@ -547,8 +644,14 @@ export async function handle(req, env, now = Date.now()) {
     if (p === '/v1/saves' && req.method === 'GET') return json(200, await getSave(env, me), cors);
     if (p === '/v1/saves' && req.method === 'PUT') return json(200, await putSave(req, env, me, now), cors);
     if (p === '/v1/admin/accounts' && req.method === 'GET') return json(200, await adminAccounts(env, me), cors);
+    if ((m = /^\/v1\/admin\/accounts\/(acct_[a-f0-9]{20})$/.exec(p)) && req.method === 'GET') return json(200, await adminAccountDetail(env, me, m[1]), cors);
+    if ((m = /^\/v1\/admin\/accounts\/(acct_[a-f0-9]{20})\/action$/.exec(p)) && req.method === 'POST') return json(200, await adminAccountAction(req, env, me, m[1], now), cors);
     if (p === '/v1/admin/grant' && req.method === 'POST') return json(200, await adminGrant(req, env, me, now), cors);
     if (p === '/v1/admin/class-access' && req.method === 'POST') return json(200, await adminClassAccess(req, env, me), cors);
+    if (p === '/v1/tickets' && req.method === 'POST') return json(200, await createTicket(req, env, me, now), cors);
+    if (p === '/v1/tickets' && req.method === 'GET') return json(200, await myTickets(env, me), cors);
+    if (p === '/v1/admin/tickets' && req.method === 'GET') return json(200, await adminTickets(env, me, new URL(req.url).searchParams.get('status')), cors);
+    if ((m = /^\/v1\/admin\/tickets\/(tkt_[a-f0-9]{20})$/.exec(p)) && req.method === 'PATCH') return json(200, await adminTicketUpdate(req, env, me, m[1], now), cors);
     if (p === '/v1/planner' && req.method === 'GET') return json(200, await listPlanner(env, me), cors);
     if (p === '/v1/planner' && req.method === 'POST') return json(200, await savePlan(req, env, me, now), cors);
     if (p === '/v1/planner/import' && req.method === 'POST') return json(200, await importPlan(req, env, me, now), cors);

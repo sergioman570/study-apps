@@ -64,6 +64,9 @@ const MESSAGES: Record<string, string> = {
   'too-many-lessons': 'This class is full.',
   'not-configured': 'Accounts aren’t switched on in this build.',
   network: 'No connection. Check your internet and try again.',
+  'bad-ticket': 'Add a short title (3+ letters) and a few details.',
+  'too-many-tickets': 'Thanks! You’ve sent a lot today. Try again a bit later.',
+  suspended: 'This account is paused. Contact The Ops Desk if you think this is a mistake.',
 };
 export const messageFor = (e: unknown) =>
   e instanceof ApiError ? MESSAGES[e.code] ?? 'Something went wrong. Try again.' : MESSAGES.network;
@@ -84,6 +87,11 @@ async function req<T>(method: string, path: string, token?: string | null, body?
   if (!res.ok) throw new ApiError(res.status, data?.error ?? 'server', data);
   return data as T;
 }
+
+export type AccountCard = { id: string; name: string; email: string; role: Role; school: string; program: string; createdAt: number; lastSeenAt: number | null; classCount: number; openTickets: number; suspended: boolean };
+export type TicketKind = 'idea' | 'bug' | 'complaint' | 'question' | 'other';
+export type TicketStatus = 'open' | 'in_progress' | 'done';
+export type Ticket = { id: string; kind: TicketKind; title: string; details: string; replyOk: boolean; status: TicketStatus; reply: string; appVersion: string; platform: string; createdAt: number; updatedAt: number };
 
 export const api = {
   start: (email: string) => req<{ ok: true; expiresMinutes: number; resendAfterSeconds: number }>('POST', '/v1/auth/start', null, { email }),
@@ -110,6 +118,12 @@ export const api = {
   complete: (t: string, id: string) => req<{ ok: true }>('POST', `/v1/lessons/${encodeURIComponent(id)}/complete`, t),
   getSave: <T>(t: string) => req<Save<T>>('GET', '/v1/saves', t),
   putSave: <T>(t: string, baseRevision: number, data: T) => req<{ revision: number; updatedAt: number }>('PUT', '/v1/saves', t, { baseRevision, data }),
-  adminAccounts: (t: string) => req<{ accounts: { id: string; email: string; role: Role; createdAt: number }[] }>('GET', '/v1/admin/accounts', t),
+  adminAccounts: (t: string) => req<{ accounts: AccountCard[] }>('GET', '/v1/admin/accounts', t),
+  adminAccount: (t: string, id: string) => req<{ account: AccountCard & { devices: number; note?: string }; classes: { id: string; title: string; code: string; personal: boolean }[]; tickets: Ticket[] }>('GET', `/v1/admin/accounts/${encodeURIComponent(id)}`, t),
+  adminAction: (t: string, id: string, action: 'suspend' | 'restore' | 'signout' | 'note', note?: string) => req<{ ok: true }>('POST', `/v1/admin/accounts/${encodeURIComponent(id)}/action`, t, { action, note }),
+  sendTicket: (t: string, x: { kind: TicketKind; title: string; details: string; replyOk: boolean; appVersion: string; platform: string; website?: string }) => req<{ ticket: Ticket }>('POST', '/v1/tickets', t, x),
+  myTickets: (t: string) => req<{ tickets: Ticket[] }>('GET', '/v1/tickets', t),
+  adminTickets: (t: string) => req<{ tickets: (Ticket & { accountId: string; email: string })[] }>('GET', '/v1/admin/tickets', t),
+  updateTicket: (t: string, id: string, x: { status?: TicketStatus; reply?: string }) => req<{ ok: true }>('PATCH', `/v1/admin/tickets/${encodeURIComponent(id)}`, t, x),
   grant: (t: string, accountId: string, role: 'admin' | 'member') => req<{ ok: true }>('POST', '/v1/admin/grant', t, { accountId, role }),
 };

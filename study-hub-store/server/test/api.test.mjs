@@ -180,7 +180,7 @@ test('admin needs an explicit owner grant and still sees no study work', async (
   const text = JSON.stringify(list.body);
   assert.ok(!text.includes('SAVE-MARKER'));
   assert.ok(!text.includes(L2), 'emails are masked');
-  assert.deepEqual(Object.keys(list.body.accounts[0]).sort(), ['createdAt', 'email', 'id', 'role']);
+  assert.deepEqual(Object.keys(list.body.accounts[0]).sort(), ['classCount', 'createdAt', 'email', 'id', 'lastSeenAt', 'name', 'openTickets', 'program', 'role', 'school', 'suspended']);
   // admin cannot grant
   assert.equal((await call('POST', '/v1/admin/grant', { token: a.token, body: { accountId: b.account.id, role: 'admin' } })).status, 403);
 });

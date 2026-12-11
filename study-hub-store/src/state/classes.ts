@@ -13,7 +13,7 @@ async function load(token: string) {
   set({ loading: true, token });
   try {
     const r = await api.classes(token);
-    if (snap.token === token) set({ classes: r.classes, error: null, loading: false });
+    if (snap.token === token) set({ classes: oneClassPerCourse(r.classes), error: null, loading: false });
   } catch (e) {
     if (snap.token === token) set({ error: e, loading: false });
   }
@@ -45,3 +45,12 @@ const CODE_TONE: Record<string, string> = { CST8182: 'blue', CST8207: 'green', C
 export const codeOf = (c: { subject?: string }) => (/^[A-Z]{3}\d{4}$/.test(c.subject ?? '') ? c.subject : undefined);
 export const toneFor = (c: { family?: string; access?: string; subject?: string }) =>
   CODE_TONE[c.subject ?? ''] ?? (c.access === 'personal' ? 'purple' : FAMILY_TONE[c.family ?? ''] ?? 'purple');
+
+/**
+ * One card per course: when you have your own (personal) class for a course code, the shared
+ * code-joined copy of the same course is hidden; its questions already live inside your class.
+ */
+export function oneClassPerCourse(list: ClassRow[]) {
+  const own = new Set(list.filter((c) => c.access === 'personal' && c.enrolled && codeOf(c)).map((c) => codeOf(c)));
+  return list.filter((c) => c.access === 'personal' || !codeOf(c) || !own.has(codeOf(c)));
+}

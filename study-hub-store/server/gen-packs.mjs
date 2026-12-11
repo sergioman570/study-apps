@@ -5,6 +5,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
+import { splitChunks } from './gen-exam-packs.mjs';
 
 
 const h = (s) => createHash('sha1').update(s).digest('hex').slice(0, 10);
@@ -50,7 +51,12 @@ export function toSql(classes) {
     sql.push(`INSERT INTO classes (id, title, summary, visibility, owner_account_id, position) VALUES (${q(c.id)}, ${q(c.title)}, ${q(c.summary)}, 'shared', NULL, ${500 + ci}) ON CONFLICT(id) DO UPDATE SET title = excluded.title, summary = excluded.summary;`);
     const n = c.lessons.reduce((s, l) => s + l.items.length, 0);
     sql.push(`INSERT INTO class_meta (class_id, access, subject, family, level, tags, status, icon, item_count, created_by) VALUES (${q(c.id)}, ${q(c.access)}, ${q(c.subject)}, ${q(c.family)}, ${q(c.level)}, ${q(`${c.subject} ${c.family} ${c.level}`.toLowerCase())}, ${q(c.status)}, 'book', ${n}, 'packs') ON CONFLICT(class_id) DO UPDATE SET item_count = excluded.item_count, family = excluded.family;`);
-    c.lessons.forEach((l, i) => sql.push(`INSERT INTO lessons (id, class_id, position, title, body_md, items_json) VALUES (${q(l.id)}, ${q(c.id)}, ${i + 1}, ${q(l.title)}, ${q(l.body)}, ${l.items.length ? q(JSON.stringify(l.items)) : 'NULL'}) ON CONFLICT(id) DO UPDATE SET position = excluded.position, title = excluded.title, body_md = excluded.body_md, items_json = excluded.items_json;`));
+    c.lessons.forEach((l, i) => {
+      const body = splitChunks(l.body); const items = l.items.length ? splitChunks(JSON.stringify(l.items)) : [];
+      sql.push(`INSERT INTO lessons (id, class_id, position, title, body_md, items_json) VALUES (${q(l.id)}, ${q(c.id)}, ${i + 1}, ${q(l.title)}, ${q(body[0] ?? '')}, ${items.length ? q(items[0]) : 'NULL'}) ON CONFLICT(id) DO UPDATE SET position = excluded.position, title = excluded.title, body_md = excluded.body_md, items_json = excluded.items_json;`);
+      for (const part of body.slice(1)) sql.push(`UPDATE lessons SET body_md = body_md || ${q(part)} WHERE id = ${q(l.id)};`);
+      for (const part of items.slice(1)) sql.push(`UPDATE lessons SET items_json = items_json || ${q(part)} WHERE id = ${q(l.id)};`);
+    });
   });
   return sql.join('\n');
 }

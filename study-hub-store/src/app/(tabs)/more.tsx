@@ -44,15 +44,17 @@ export default function More() {
         <>
           <SectionTitle>{account?.role === 'owner' ? 'Owner' : 'Admin'}</SectionTitle>
           <TileGrid>
-            <MenuTile testID="more-admin" icon="people" tone="rose" label="Accounts" sub="Roles & admins" href="/admin" />
+            <MenuTile testID="more-admin" icon="people" tone="rose" label="People" sub="Accounts & tickets" href="/admin" />
             {account?.role === 'owner' ? <MenuTile testID="more-archive" icon="archive" tone="amber" label="Study Hub" sub="Your old data" href="/archive" /> : null}
           </TileGrid>
         </>
       ) : null}
 
-      <SectionTitle>About</SectionTitle>
+      <SectionTitle>Help & about</SectionTitle>
       <TileGrid>
-        <MenuTile icon="information-circle" tone="slate" label="Credits" sub="Sources & licences" href="/credits" />
+        <MenuTile testID="more-support" icon="chatbubbles" tone="teal" label="Support" sub="Ideas, bugs, help" href="/support" />
+        <MenuTile testID="more-about" icon="information-circle" tone="slate" label="About" sub="Version & what’s new" href="/about" />
+        <MenuTile icon="document-text" tone="slate" label="Credits" sub="Sources & licences" href="/credits" />
       </TileGrid>
       <ThemedText type="small" themeColor="textSecondary" style={{ textAlign: 'center', marginTop: 12 }}>Ace Lab · The Ops Desk</ThemedText>
     </Screen>
